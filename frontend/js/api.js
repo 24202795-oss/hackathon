@@ -44,14 +44,22 @@ const Api = (() => {
     if (!res.ok) {
       // Expected backend error format: { "error": { "code": "...", "message": "..." } }
       let message = `Request failed (${res.status})`;
+      let code = null;
       try {
         const data = await res.json();
-        if (data && data.error && data.error.message) message = data.error.message;
+        if (data && data.error) {
+          if (data.error.message) message = data.error.message;
+          if (data.error.code) code = data.error.code;
+        }
       } catch (_) { /* non-JSON error body */ }
-      // 401 = session expired / not logged in: drop session, app.js redirects to login
-      if (res.status === 401) saveSession(null);
+      // 401 = session expired / not logged in: drop session, app.js redirects to login.
+      // A failed login attempt also returns 401 but must NOT clear the session —
+      // callers distinguish the two via err.code (e.g. INVALID_PASSWORD).
+      const AUTH_PATHS = ["/api/auth/login", "/api/auth/register"];
+      if (res.status === 401 && !AUTH_PATHS.includes(path)) saveSession(null);
       const err = new Error(message);
       err.status = res.status;
+      err.code = code;
       throw err;
     }
     if (res.status === 204) return null;

@@ -111,15 +111,17 @@
   });
 
   // ---------- routing ----------
+  function isAdmin(session) {
+    return !!(session && session.role === "admin");
+  }
   function navigate(page) {
     if (!PAGES.includes(page)) page = "dashboard";
     // Role-based navigation guards, mirroring the Java console app:
     // - Menu.adminMenu() requires `instanceof Admin` for the admin panel
     // - Menu.isNormalUser() blocks admins from personal finance actions
     const session = Api.getSession();
-    const isAdmin = session && session.role === "admin";
-    if (page === "admin" && !isAdmin) page = "dashboard";
-    if (isAdmin && USER_PAGES.includes(page)) page = "admin";
+    if (page === "admin" && !isAdmin(session)) page = "dashboard";
+    if (isAdmin(session) && USER_PAGES.includes(page)) page = "admin";
     // keep the URL hash in sync with the page actually displayed
     const expectedHash = "#/" + page;
     if (location.hash !== expectedHash) {
@@ -136,11 +138,10 @@
   // Show/hide role-specific navigation (Admin Panel link)
   function applyRoleVisibility() {
     const session = Api.getSession();
-    const isAdmin = !!(session && session.role === "admin");
-    $$(".nav-item.admin-only").forEach((n) => { n.hidden = !isAdmin; });
+    $$(".nav-item.admin-only").forEach((n) => { n.hidden = !isAdmin(session); });
     // Admins manage the system, not personal finances — hide user-finance
     // pages for them, exactly like Menu.isNormalUser() blocks admins in Java.
-    $$(".nav-item:not(.admin-only)").forEach((n) => { n.hidden = isAdmin; });
+    $$(".nav-item:not(.admin-only)").forEach((n) => { n.hidden = isAdmin(session); });
   }
   window.addEventListener("hashchange", () => navigate(location.hash.replace("#/", "")));
 
@@ -221,6 +222,7 @@
 
   function renderAdmin(cats, users) {
     const session = Api.getSession();
+    if (!session) return; // session expired between load and render
     const admins = users.filter((u) => u.role === "admin").length;
     $("#adminOverview").innerHTML = `
       <div class="stat-list">
@@ -1117,8 +1119,7 @@
         .split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
       $("#userAvatar").textContent = initials;
       $("#userFullName").textContent = session.fullName || session.username;
-      $("#userRole").textContent = session.role === "admin" ? "Administrator" : "Student";
-      document.querySelector(".avatar").textContent = initials;
+      $("#userRole").textContent = isAdmin(session) ? "Administrator" : "Student";
     }
     applyRoleVisibility();
   }
@@ -1146,17 +1147,12 @@
     t.textContent = isPw ? "🙈" : "👁️";
   });
 
-  function authError(form, message) {
-    const elErr = $(`#${form}Error`);
-    if (elErr) { elErr.textContent = message; elErr.hidden = false; }
-  }
-
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     clearFormError("loginForm");
     const form = e.target;
-    if (!form.username.value.trim()) return authError("loginForm", "Please enter your username.");
-    if (!form.password.value) return authError("loginForm", "Please enter your password.");
+    if (!form.username.value.trim()) return showFormError("loginForm", "Please enter your username.");
+    if (!form.password.value) return showFormError("loginForm", "Please enter your password.");
     const btn = form.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Logging in…";
     try {
@@ -1165,7 +1161,7 @@
       startApp(session);
       toast(`Welcome back, ${session.fullName || session.username}!`, "success");
     } catch (err) {
-      authError("loginForm", err.message);
+      showFormError("loginForm", err.message);
     } finally {
       btn.disabled = false; btn.textContent = "Log in";
     }
@@ -1175,10 +1171,10 @@
     e.preventDefault();
     clearFormError("registerForm");
     const form = e.target;
-    if (!form.fullName.value.trim()) return authError("registerForm", "Please enter your full name.");
-    if (!form.username.value.trim()) return authError("registerForm", "Please choose a username.");
-    if (form.password.value.length < 4) return authError("registerForm", "Password must be at least 4 characters.");
-    if (form.password.value !== form.password2.value) return authError("registerForm", "Passwords do not match.");
+    if (!form.fullName.value.trim()) return showFormError("registerForm", "Please enter your full name.");
+    if (!form.username.value.trim()) return showFormError("registerForm", "Please choose a username.");
+    if (form.password.value.length < 4) return showFormError("registerForm", "Password must be at least 4 characters.");
+    if (form.password.value !== form.password2.value) return showFormError("registerForm", "Passwords do not match.");
     const btn = form.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Creating account…";
     try {
@@ -1187,7 +1183,7 @@
       startApp(session);
       toast(`Account created — welcome, ${session.fullName}!`, "success");
     } catch (err) {
-      authError("registerForm", err.message);
+      showFormError("registerForm", err.message);
     } finally {
       btn.disabled = false; btn.textContent = "Create account";
     }
@@ -1204,28 +1200,19 @@
   function startApp(session) {
     renderUserChip(session);
     showAuth(false);
+    loadMeta();
     // Role-based landing page: admins land on the Admin Panel,
     // normal users on their Dashboard.
-    const landing = session.role === "admin" ? "admin" : "dashboard";
-    if (!location.hash || location.hash === "#/" || location.hash === `#/${landing}`) {
-      location.hash = `#/${landing}`;
-    }
-    navigate(location.hash.replace("#/", "") || landing);
-    init();
+    const landing = isAdmin(session) ? "admin" : "dashboard";
+    const target = PAGES.includes(location.hash.replace("#/", "")) && (isAdmin(session) || !USER_PAGES.includes(location.hash.replace("#/", "")))
+      ? location.hash.replace("#/", "")
+      : landing;
+    if (location.hash !== `#/${target}`) location.hash = `#/${target}`;
+    navigate(target);
   }
 
-  // ---------- INIT ----------
-  async function init() {
-    // Protected navigation: no session -> show login screen
-    const session = Api.getSession();
-    if (!session) {
-      showAuth(true);
-      return;
-    }
-    renderUserChip(session);
-    showAuth(false);
-    // Admins skip personal-finance data loading entirely
-    if (session.role === "admin") return;
+  // Load category metadata + set up form selects and mode chips (non-admin only).
+  async function loadMeta() {
     try {
       state.meta = await Api.getMeta();
     } catch (err) {
@@ -1254,20 +1241,55 @@
 
     // load alerts once for the badge, then route
     Api.getAlerts().then((a) => { state.alerts = a; updateAlertBadge(); }).catch(() => {});
-
-    const initial = location.hash.replace("#/", "") || "dashboard";
-    navigate(PAGES.includes(initial) ? initial : "dashboard");
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    // Auth gate runs first: without a session only the login screen shows.
+  // ---------- INIT ----------
+  // Single bootstrap path. Runs on page load; revalidates any persisted
+  // session against /api/auth/me before trusting it (live mode).
+  async function bootstrap() {
     const session = Api.getSession();
     if (!session) {
       showAuth(true);
+      updateAuthModeChip();
       return;
     }
     renderUserChip(session);
     showAuth(false);
-    init();
+    if (!Api.isMock()) {
+      try {
+        // Stale/expired tokens: /api/auth/me 401s -> request() drops the
+        // session -> next check falls through to the login screen.
+        await Api.getMe();
+      } catch (_) {
+        if (!Api.getSession()) {
+          showAuth(true);
+          updateAuthModeChip();
+          return;
+        }
+      }
+    }
+    // Admins skip personal-finance data loading entirely
+    if (isAdmin(session)) return;
+    await loadMeta();
+    const initial = location.hash.replace("#/", "") || "dashboard";
+    navigate(PAGES.includes(initial) ? initial : "dashboard");
+  }
+
+  // Demo-mode chip lives in the sidebar, which is hidden while the auth
+  // screen is up — mirror its state onto the auth card so logged-out users
+  // still see whether they are on demo data.
+  function updateAuthModeChip() {
+    const chip = $("#apiModeChip");
+    const authChip = $("#authModeChip");
+    if (!authChip) return;
+    const isMock = Api.isMock();
+    authChip.textContent = isMock ? "Demo data — not live" : "Live Java backend";
+    authChip.classList.toggle("live", !isMock);
+    authChip.hidden = false;
+
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bootstrap();
   });
 })();

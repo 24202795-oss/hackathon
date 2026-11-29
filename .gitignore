@@ -8,6 +8,9 @@ nbproject/genfiles.properties
 # Compiled classes
 *.class
 *.jar
+out/
+target/
+bin/
 
 # Java runtime files
 *.log
