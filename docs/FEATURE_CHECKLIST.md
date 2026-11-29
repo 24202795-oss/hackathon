@@ -2,6 +2,18 @@
 
 Legend: ✅ implemented and tested (mock mode) · 🔌 implemented, awaits Java backend for real data · ⬜ not started
 
+> Point-in-time snapshot: 2026-11-29. Console-side items (custom exceptions,
+> per-user demo isolation) are tracked in `CODING_STANDARDS.md` and
+> `docs/BUG_DIAGNOSIS_SHARED_MONEY.md`.
+
+## Console / Java backend (Members 1 & 2)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Custom exception classes thrown and caught (rubric requirement) | ✅ COMPLETE AND TESTED | `InvalidAmountException`, `CategoryNotFoundException`, `DuplicateUsernameException`, `DuplicateCategoryException`, `RecordNotFoundException`; all menu paths use the `Checked` variants — asserted by `scripts/smoke-test.sh` |
+| Per-user data isolation (owner filters) | ✅ COMPLETE AND TESTED | Console verified end-to-end; regression-checked in smoke test |
+| Scripted smoke test (executable pre-commit check) | ✅ COMPLETE | `scripts/smoke-test.sh` — 16 assertions, runs in CI |
+
 ## Authentication (added in this update)
 
 | Feature | Status | Notes |

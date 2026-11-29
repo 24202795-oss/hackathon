@@ -39,6 +39,20 @@ load method writes/reads must update that block in the same commit. The
 owner field was added to all five files but not the docs; the spec review
 caught the drift.
 
+### 4. Two validation paths: boolean for the API, Checked-throw for the menu
+
+Every business operation in `FinanceManager`/`UserStore` has two entry
+points: the **boolean method** (`addExpense`, `setBudget`, …) that returns
+`false` on invalid input — this is what the future frontend HTTP layer
+calls — and the **`xChecked` method** (`addExpenseChecked`, …) that throws
+one of our custom exceptions (`InvalidAmountException`,
+`CategoryNotFoundException`, `DuplicateUsernameException`,
+`DuplicateCategoryException`, `RecordNotFoundException`). The Menu must
+call only the `Checked` variants inside try/catch; when you add a new
+operation, write both paths and wire the menu to the `Checked` one.
+`bash scripts/smoke-test.sh` asserts every exception is still caught — run
+it after touching business logic or the menu.
+
 ## Judgement-call rules
 
 - **Frontend: compute nothing financial, store nothing permanent.** All
@@ -76,8 +90,8 @@ javac hackathon/*.java
 Compile must succeed with zero errors. Frontend changes must also pass
 `node --check frontend/js/app.js && node --check frontend/js/api.js`
 (CI runs both checks on every push; Node is not required locally, but if
-installed, run them). If the change touched menu flows or record logic, also
-smoke-run one scripted session (login → action → exit) and confirm the
-`.txt` files changed as expected. Committing code that does not compile is
-the single most disruptive failure this project can have for a group working
-in parallel.
+installed, run them). Then run `bash scripts/smoke-test.sh` — it drives the
+real app through a scripted session and asserts every custom exception is
+caught, per-user isolation holds, and the `.txt` files keep their format.
+Committing code that does not compile is the single most disruptive failure
+this project can have for a group working in parallel.

@@ -512,6 +512,14 @@ public class FinanceManager {
         return false; // goal not found
     }
 
+    // Menu path for creating a savings goal.
+    public void addGoalChecked(SavingsGoal goal) throws InvalidAmountException {
+        if (goal == null || goal.getTargetAmount() <= 0) {
+            throw new InvalidAmountException("Target amount must be greater than RM0!");
+        }
+        addGoal(goal);
+    }
+
     // Find MY goal by name (used by the menu's progress check)
     public SavingsGoal findGoal(String goalName) {
         for (int i = 0; i < goalCount; i++) {
@@ -540,6 +548,18 @@ public class FinanceManager {
         categories[categoryCount] = new Category(name);
         categoryCount++;
         return true;
+    }
+
+    // Menu path for the admin adding a category.
+    public void addCategoryChecked(String name) throws DuplicateCategoryException {
+        if (name == null || name.trim().isEmpty()) {
+            throw new DuplicateCategoryException("Category name cannot be empty!");
+        }
+        if (isValidCategory(name)) {
+            throw new DuplicateCategoryException(
+                    "Category \"" + name + "\" already exists!");
+        }
+        addCategory(name);
     }
 
     // Business rule: expense category must be valid

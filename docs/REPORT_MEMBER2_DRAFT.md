@@ -3,7 +3,8 @@
 **Member 2's module:** Transaction management, arrays + counters,
 inheritance & polymorphism, custom exceptions, text-file storage.
 **Classes owned:** `Transaction`, `Income`, `Expense`, `FileManager`,
-`UserStore` (+ the storage side of `FinanceManager` arrays).
+`UserStore`, the five exception classes (+ the storage side of
+`FinanceManager` arrays).
 
 Fill in matric number / names in the cover and section 8 of the template.
 
@@ -11,7 +12,7 @@ Fill in matric number / names in the cover and section 8 of the template.
 
 ## 2.1 Class Diagram
 
-Draw a UML diagram from the 15 classes (draw.io / diagrams.net is fine).
+Draw a UML diagram from the 20 classes (draw.io / diagrams.net is fine).
 The structure to draw:
 
 ```
@@ -32,13 +33,23 @@ The structure to draw:
         │    Admin     │  (overrides role behaviour; passes instanceof checks)
         └──────────────┘
 
+        ┌─────────────┐
+        │  Exception  │  (JDK parent — 5 custom subclasses extend it)
+        └──┬──────────┘
+   extends ├─ InvalidAmountException
+           ├─ CategoryNotFoundException
+           ├─ DuplicateUsernameException
+           ├─ DuplicateCategoryException
+           └─ RecordNotFoundException
+
 Standalone: FinanceManager, FileManager, UserStore, Menu, Hackathon,
 Budget, SavingsGoal, Category, ReportGenerator, AHelper
 ```
 
-Show fields, methods and the two inheritance arrows (`Transaction →
-Income/Expense`, `User → Admin`). Mark `Transaction` and `User` with the
-inheritance arrow style; all others standalone boxes.
+Show fields, methods and the inheritance arrows (`Transaction →
+Income/Expense`, `User → Admin`, and the five exception classes →
+`Exception`). Mark `Transaction` and `User` with the inheritance arrow
+style; the exceptions form a flat fan under the JDK `Exception` class.
 
 ## 2.2 Class Descriptions
 
@@ -59,10 +70,15 @@ inheritance arrow style; all others standalone boxes.
 | `Hackathon` | Standalone | Entry point (`main`): creates the manager, calls `loadAll`, starts the menu loop. |
 | `ReportGenerator` | Standalone | Builds the financial reports (totals, category breakdown) from the owner-filtered views. |
 | `AHelper` | Standalone | The AI advisor: rule-based savings tips and spending analysis (Member 4 connects the real AI API). |
+| `InvalidAmountException` | Custom exception | Thrown when any money amount is ≤ 0, or a deposit exceeds a goal's remaining target. |
+| `CategoryNotFoundException` | Custom exception | Thrown when an expense or budget references a category that doesn't exist. |
+| `DuplicateUsernameException` | Custom exception | Thrown when registering a username already present in `users.txt`. |
+| `DuplicateCategoryException` | Custom exception | Thrown when an admin adds a category that already exists (or an empty name). |
+| `RecordNotFoundException` | Custom exception | Thrown when update/delete/search targets a record missing from MY records. |
 
 ## 2.3 Inheritance and Polymorphism
 
-Two hierarchies, both used with runtime polymorphism:
+Three hierarchies, used with runtime polymorphism:
 
 **1. `Transaction` → `Income` and `Expense`.** The parent stores what every
 record shares (`owner`, `date`, `description`, `amount`). Each child adds
@@ -97,6 +113,13 @@ This mirrors how the web frontend checks `role === "admin"` — same rule,
 two interfaces. In `getMyExpenses()`-style owner filtering, all records —
 regardless of subclass — are compared by the inherited `getOwner()`, which
 is exactly why the owner attribute lives in the parent.
+
+**3. Five custom exceptions → `Exception`.** Each exception extends the
+JDK's `Exception` class, carrying only a descriptive message. They are
+`throw`n by the `xChecked` business methods and `catch`ed in the menu —
+the standard checked-exception pattern, which lets the UI print a
+*specific* rule failure ("Category \"NoCat\" does not exist!") instead of a
+generic failure flag. Full table in section 3.3 below.
 
 ## 2.4 Data Files
 
@@ -161,28 +184,55 @@ arrays, so `.length` is correct only there.
 
 ## 3.3 Custom Exception Handling
 
-> ⚠️ **GAP — action needed before submission.** The template and the
-> marking rubric both require **custom exception classes designed by us,
-> thrown and caught correctly**, and the video must show each one being
-> caught. The current code validates with `if (...) return false;` and
-> catches only built-in `IOException`/`RuntimeException` — there are no
-> custom exception classes yet. Member 2 should add them (this is in our
-> module: "custom exceptions"). Suggested minimal set:
+✅ **Implemented and regression-tested** (updated 29/11/2026 — this section
+now reflects the shipped code). Five custom exception classes were designed,
+each extending `Exception`, thrown by the menu-facing `xChecked` methods in
+`FinanceManager`/`UserStore`, and caught in the matching `Menu` submenu
+where a friendly message is shown and the loop continues:
 
 | Exception | When It Is Thrown | Where It Is Caught / Handled |
 |---|---|---|
-| `InvalidAmountException` | Amount ≤ 0 on any add/update (income, expense, budget, goal) | `Menu` input handlers — caught, error message shown, user re-prompted |
-| `CategoryNotFoundException` | Expense added with a category that doesn't exist | `FinanceManager.addExpense` → caught in `Menu.expenseMenu` |
-| `DuplicateUsernameException` | Registration with a username already in `users.txt` | `UserStore.register` → caught in `Menu.doRegister` |
-| `RecordNotFoundException` | Update/delete on a position or search key that doesn't exist in MY records | `updateIncomeAmount` / `deleteExpense` → caught in the matching `Menu` submenu |
+| `InvalidAmountException` | Amount ≤ 0 on add income/expense, budget limit, goal target, goal deposit; deposit exceeding a goal's remaining target | `Menu.incomeMenu` / `expenseMenu` / `budgetMenu` / `savingsMenu` try/catch |
+| `CategoryNotFoundException` | Expense added with a category that doesn't exist; budget set for an unknown category | `Menu.expenseMenu` / `budgetMenu` |
+| `DuplicateUsernameException` | Registration with a username already in `users.txt` | `UserStore.registerChecked` throws → caught in `Menu.doRegister` |
+| `DuplicateCategoryException` | Admin adds a category that already exists (or an empty name) | `FinanceManager.addCategoryChecked` throws → caught in `Menu.adminMenu` |
+| `RecordNotFoundException` | Update/delete on a position or search key that doesn't exist in MY records; unknown goal name on deposit | `Menu` income/expense/savings submenus |
 
-Pattern: each exception extends `Exception`, the business method throws it
-instead of returning `false`, and the menu's try/catch prints a friendly
-message so the loop continues. (This converts the existing boolean returns
-one method at a time; keep the boolean `addX()` signatures if the frontend
-API layer relies on them, and throw inside the menu-facing path instead.)
-Then capture a screenshot of each exception message for report section 4
-and the video's error-handling part.
+Example throw-and-catch pair (the real code):
+
+```java
+// FinanceManager — menu-facing path throws instead of returning false
+public void addExpenseChecked(Expense expense)
+        throws InvalidAmountException, CategoryNotFoundException {
+    if (expense == null || expense.getAmount() <= 0) {
+        throw new InvalidAmountException("Amount must be greater than RM0!");
+    }
+    if (!isValidCategory(expense.getCategory())) {
+        throw new CategoryNotFoundException(
+                "Category \"" + expense.getCategory() + "\" does not exist!");
+    }
+    addExpense(expense);
+}
+
+// Menu — caught, message shown, program continues
+try {
+    fm.addExpenseChecked(expense);
+    System.out.println("Expense recorded!");
+} catch (InvalidAmountException e) {
+    System.out.println("Cannot add expense: " + e.getMessage());
+} catch (CategoryNotFoundException e) {
+    System.out.println("Cannot add expense: " + e.getMessage()
+            + " Ask an Admin to add categories.");
+}
+```
+
+**Testing evidence:** `scripts/smoke-test.sh` (also run in CI on every push)
+drives the real console app through a scripted session and asserts every
+exception message is produced and caught — 16 assertions, all passing.
+Capture screenshots of these messages for report section 4 and the video's
+error-handling part. The boolean `addX()` signatures remain untouched: they
+are the API the future frontend HTTP layer will call (dual-path rule,
+`CODING_STANDARDS.md` hard rule 4).
 
 ## 3.4 File Input and Output
 
@@ -217,7 +267,7 @@ with it, and everything else (the `getMyX()` owner filters) works unchanged.
 
 | Member Name | Matric No. | Tasks / Classes Completed |
 |---|---|---|
-| [Name] | [Matric No.] | `Transaction`/`Income`/`Expense` record classes and the `Transaction` inheritance hierarchy with overridden `displayDetails()`; `FileManager` save/load for all six `.txt` files including the authoritative file-format docs; `UserStore` account storage and `users.txt`; owner-stamping on save/load so each user's data stays separate after restart; array + counter storage patterns (no Collections); [custom exceptions — once implemented] |
+| [Name] | [Matric No.] | `Transaction`/`Income`/`Expense` record classes and the `Transaction` inheritance hierarchy with overridden `displayDetails()`; `FileManager` save/load for all six `.txt` files including the authoritative file-format docs; `UserStore` account storage and `users.txt`; owner-stamping on save/load so each user's data stays separate after restart; array + counter storage patterns (no Collections); five custom exception classes with menu-facing `xChecked` throw paths wired into every submenu (`InvalidAmountException`, `CategoryNotFoundException`, `DuplicateUsernameException`, `DuplicateCategoryException`, `RecordNotFoundException`); scripted smoke test (`scripts/smoke-test.sh`, 16 assertions, runs in CI) |
 
 ## 6. Challenges Faced — Member 2's row
 
@@ -225,3 +275,5 @@ with it, and everything else (the `getMyX()` owner filters) works unchanged.
 |---|---|
 | Adding the `owner` field to all five data files: the first save/load cycle wrote records without it, and after a restart every user saw everyone's records (records defaulted to the wrong owner). | Owner was made the first column of every record file, stamped on both save (`getOwner()`) and load (`data[0]`); documented in `FileManager`'s javadoc and locked in by a coding standard that requires the format docs to be updated in the same commit as any save/load change. |
 | Loops iterated `array.length` instead of the counter, crashing with `NullPointerException` on the empty trailing slots of the fixed-capacity arrays. | All record loops now iterate the integer counter (`expenseCount`, etc.); exact-size filtered views (`getMyIncomes()`) are the only `.length` exceptions. Rule recorded in `CODING_STANDARDS.md` after the bug occurred three times. |
+| Savings-goal deposit overflowed the target: `addSavings()` mutated the saved amount *before* its overflow check could matter, so RM9999 was accepted against a RM100 target. | The menu-facing `addToGoalChecked` now validates `saved + amount <= target` before any mutation, throwing `InvalidAmountException` with the remaining amount; regression-tested in the smoke test. |
+| Validation returned booleans only, so the UI could not show *which* rule failed, and the rubric required custom exceptions. | Introduced the dual-path pattern: boolean methods kept for the API layer, `xChecked` throw variants for the menu (rule 4 in `CODING_STANDARDS.md`); every exception message is asserted by `scripts/smoke-test.sh`. |

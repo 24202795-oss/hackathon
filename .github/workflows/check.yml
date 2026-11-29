@@ -17,6 +17,8 @@ jobs:
       - name: Compile Java (zero errors required)
         working-directory: src
         run: javac hackathon/*.java
+      - name: Console smoke test (exceptions, isolation, persistence)
+        run: bash scripts/smoke-test.sh
 
   check-js:
     runs-on: ubuntu-latest

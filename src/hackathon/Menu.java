@@ -482,10 +482,11 @@ public class Menu {
                     if (!isNormalUser()) break;
                     String name = readLine("Goal name: ");
                     double target = readDouble("Target amount (RM): ");
-                    if (fm.addGoal(new SavingsGoal(fm.getCurrentOwner(), name, target))) {
+                    try {
+                        fm.addGoalChecked(new SavingsGoal(fm.getCurrentOwner(), name, target));
                         System.out.println("Goal created!");
-                    } else {
-                        System.out.println("Invalid target (must be > RM0).");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot create goal: " + e.getMessage());
                     }
                     break;
                 case 2:
@@ -584,11 +585,11 @@ public class Menu {
             switch (choice) {
                 case 1:
                     String name = readLine("New category name: ");
-                    if (fm.addCategory(name)) {
+                    try {
+                        fm.addCategoryChecked(name);
                         System.out.println("Category added!");
-                    } else {
-                        System.out.println("Could not add: empty name or "
-                                + "category already exists.");
+                    } catch (DuplicateCategoryException e) {
+                        System.out.println("Cannot add category: " + e.getMessage());
                     }
                     break;
                 case 2:
