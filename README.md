@@ -38,4 +38,4 @@ Backend in Java · all calculations in Java · plain arrays + counters · inheri
 
 ## Status
 
-✅ Frontend complete and browser-tested (demo data) · ⬜ Java backend in progress by Members 1, 2, 4.
+✅ Frontend complete and browser-tested·
