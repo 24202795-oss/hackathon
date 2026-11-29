@@ -224,9 +224,28 @@ const Api = (() => {
     const s = getSession();
     return (s && s.username) || "guest";
   }
+  // DEMO_ACCOUNTS: the labelled demo logins (see the auth screen hint).
+  // Only they get the pre-filled tester dataset; every other account starts
+  // EMPTY (matching the Java backend, where a new user has no records).
+  const DEMO_ACCOUNTS = ["ali", "admin"];
+
+  function emptyUserDb() {
+    const fresh = JSON.parse(JSON.stringify(MOCK_DATA));
+    fresh.income = [];
+    fresh.expenses = [];
+    fresh.budgets = [];
+    fresh.savings = [];
+    fresh.alerts = [];
+    return fresh;
+  }
+
   function ensureDb() {
     const key = currentUsername();
-    if (!mockDbs[key]) mockDbs[key] = JSON.parse(JSON.stringify(MOCK_DATA));
+    if (!mockDbs[key]) {
+      mockDbs[key] = DEMO_ACCOUNTS.includes(key)
+        ? JSON.parse(JSON.stringify(MOCK_DATA))   // demo logins: tester records
+        : emptyUserDb();                          // everyone else: no records yet
+    }
     return mockDbs[key];
   }
   function resetDb() {
