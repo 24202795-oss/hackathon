@@ -59,6 +59,12 @@ The frontend now renders **two role-specific experiences**, matching the Java co
 | Nav visibility: finance links hidden for admins; Admin Panel link hidden for users | Role comes from the login session (`role: "admin"` when `instanceof Admin`) |
 | URL guards: `#/admin` requires admin; finance pages redirect admins to the panel | Same intent as the console guards |
 
+> **Decision (2026-11-29):** `docs/project-plan.md`'s roles table says admins
+> may "View dashboard: Yes", which conflicts with this table's stricter
+> redirect. **This table wins** — admins land on and stay on the Admin Panel,
+> mirroring `Menu.isNormalUser()` in the console app. Change both docs
+> together if the team revisits this.
+
 **Additional live endpoints needed from Member 4** (frontend calls exist, mock implementations in place):
 
 - `GET /api/categories` → category list (`FinanceManager.getCategories()`)

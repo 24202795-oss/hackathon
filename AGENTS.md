@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Layout
+
+The repo root is `Hackathon/` — `serve.ps1`, `docs/`, and `frontend/` live there, not under `src/`. Run scripts and read docs from the repo root; `src/hackathon/` holds only the Java sources.
+
 ## Agent skills
 
 ### Issue tracker

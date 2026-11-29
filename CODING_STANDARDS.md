@@ -41,6 +41,16 @@ caught the drift.
 
 ## Judgement-call rules
 
+- **Frontend: compute nothing financial, store nothing permanent.** All
+  calculations belong to the Java backend; the frontend renders API results
+  only (matching the API contract in `docs/API_CONTRACT.md`). sessionStorage
+  holds only the lightweight session token. Mock mode in `frontend/js/api.js`
+  must stay behaviourally identical to live mode (same endpoints, same error
+  shapes incl. `error.code`), because the demo is what reviewers see.
+- **Frontend: single auth gate.** Session checks live in one bootstrap path
+  (`bootstrap()` in `app.js`); do not duplicate the gate in additional
+  handlers — duplicated gates double-navigate and drift (this actually
+  happened in the auth commit, caught by review).
 - **Menu exit numbers**: submenus currently use inconsistent Back/Exit
   numbers (income/expense: 6; budget/savings/reports/AHelper: their own;
   main menu: 10). If you change one submenu's numbering, consider aligning
@@ -63,8 +73,11 @@ cd src
 javac hackathon/*.java
 ```
 
-Compile must succeed with zero errors. If the change touched menu flows or
-record logic, also smoke-run one scripted session (login → action → exit)
-and confirm the `.txt` files changed as expected. Committing code that does
-not compile is the single most disruptive failure this project can have for
-a group working in parallel.
+Compile must succeed with zero errors. Frontend changes must also pass
+`node --check frontend/js/app.js && node --check frontend/js/api.js`
+(CI runs both checks on every push; Node is not required locally, but if
+installed, run them). If the change touched menu flows or record logic, also
+smoke-run one scripted session (login → action → exit) and confirm the
+`.txt` files changed as expected. Committing code that does not compile is
+the single most disruptive failure this project can have for a group working
+in parallel.
