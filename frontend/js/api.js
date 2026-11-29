@@ -216,10 +216,21 @@ const Api = (() => {
   // In-memory copy of the demo dataset so mutations persist during
   // the current browser session (NOT permanent storage — the Java
   // backend text files remain the real, permanent store).
-  let db = null;
+  // KEYED BY USERNAME: each logged-in account gets its own demo dataset,
+  // mirroring the backend's owner-filtered views. Without this, all demo
+  // accounts would share one pool of money (bug: "users share the same money").
+  const mockDbs = {};               // username -> dataset
+  function currentUsername() {
+    const s = getSession();
+    return (s && s.username) || "guest";
+  }
   function ensureDb() {
-    if (!db) db = JSON.parse(JSON.stringify(MOCK_DATA));
-    return db;
+    const key = currentUsername();
+    if (!mockDbs[key]) mockDbs[key] = JSON.parse(JSON.stringify(MOCK_DATA));
+    return mockDbs[key];
+  }
+  function resetDb() {
+    delete mockDbs[currentUsername()];
   }
   const nextId = (arr) => (arr.length ? Math.max(...arr.map((x) => x.id)) + 1 : 1);
   const ym = (iso) => iso.slice(0, 7);
@@ -562,6 +573,7 @@ const Api = (() => {
   api.logout = async () => {
     try { await logoutFn(); } catch (_) { /* best-effort server logout */ }
     saveSession(null);
+    resetDb(); // next login for any user starts from a fresh demo dataset
   };
   api.getMe = bind(live.getMe, mockAuth.getMe);
 

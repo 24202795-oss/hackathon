@@ -115,14 +115,12 @@ public class Menu {
         String role = readLine("Account type - type 'admin' for admin, "
                 + "anything else for normal user: ");
 
-        boolean created = userStore.register(
-                username, password, fullName, role.equalsIgnoreCase("admin"));
-
-        if (created) {
+        try {
+            userStore.registerChecked(
+                    username, password, fullName, role.equalsIgnoreCase("admin"));
             System.out.println("Account created! You can log in now.");
-        } else {
-            System.out.println("Could not create account: fields cannot be "
-                    + "empty and the username must not already exist.");
+        } catch (DuplicateUsernameException e) {
+            System.out.println("Could not create account: " + e.getMessage());
         }
     }
 
@@ -263,10 +261,11 @@ public class Menu {
                     double amount = readDouble("Amount (RM): ");
                     String source = readLine("Source: ");
                     Income income = new Income(fm.getCurrentOwner(), date, desc, amount, source);
-                    if (fm.addIncome(income)) {
+                    try {
+                        fm.addIncomeChecked(income);
                         System.out.println("Income recorded!");
-                    } else {
-                        System.out.println("Invalid amount (must be > RM0).");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot add income: " + e.getMessage());
                     }
                     break;
                 case 2:
@@ -292,19 +291,23 @@ public class Menu {
                     if (!isNormalUser()) break;
                     String srcU = readLine("Source to update: ");
                     double newAmt = readDouble("New amount (RM): ");
-                    if (fm.updateIncomeAmount(srcU, newAmt)) {
+                    try {
+                        fm.updateIncomeAmountChecked(srcU, newAmt);
                         System.out.println("Income updated!");
-                    } else {
-                        System.out.println("Income not found or invalid amount.");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot update: " + e.getMessage());
+                    } catch (RecordNotFoundException e) {
+                        System.out.println("Cannot update: " + e.getMessage());
                     }
                     break;
                 case 5:
                     if (!isNormalUser()) break;
                     int pos = readInt("Income number to delete: ") - 1;
-                    if (fm.deleteIncome(pos)) {
+                    try {
+                        fm.deleteIncomeChecked(pos);
                         System.out.println("Income deleted.");
-                    } else {
-                        System.out.println("Income not found.");
+                    } catch (RecordNotFoundException e) {
+                        System.out.println("Cannot delete: " + e.getMessage());
                     }
                     break;
                 case 6:
@@ -337,7 +340,8 @@ public class Menu {
                     double amount = readDouble("Amount (RM): ");
                     String category = readLine("Category (must exist): ");
                     Expense expense = new Expense(fm.getCurrentOwner(), date, desc, amount, category);
-                    if (fm.addExpense(expense)) {
+                    try {
+                        fm.addExpenseChecked(expense);
                         System.out.println("Expense recorded!");
                         // Budget alert (plan section 9.4: alert at 100%)
                         Budget b = fm.findBudget(category);
@@ -349,9 +353,11 @@ public class Menu {
                                     + String.format("%.1f", b.getUsagePercent())
                                     + "% of your " + category + " budget.");
                         }
-                    } else {
-                        System.out.println("Invalid amount, or category does "
-                                + "not exist. Ask an Admin to add categories.");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot add expense: " + e.getMessage());
+                    } catch (CategoryNotFoundException e) {
+                        System.out.println("Cannot add expense: " + e.getMessage()
+                                + " Ask an Admin to add categories.");
                     }
                     break;
                 case 2:
@@ -377,19 +383,23 @@ public class Menu {
                     if (!isNormalUser()) break;
                     int posU = readInt("Expense number to update: ") - 1;
                     double newAmt = readDouble("New amount (RM): ");
-                    if (fm.updateExpenseAmount(posU, newAmt)) {
+                    try {
+                        fm.updateExpenseAmountChecked(posU, newAmt);
                         System.out.println("Expense updated!");
-                    } else {
-                        System.out.println("Expense not found or invalid amount.");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot update: " + e.getMessage());
+                    } catch (RecordNotFoundException e) {
+                        System.out.println("Cannot update: " + e.getMessage());
                     }
                     break;
                 case 5:
                     if (!isNormalUser()) break;
                     int posD = readInt("Expense number to delete: ") - 1;
-                    if (fm.deleteExpense(posD)) {
+                    try {
+                        fm.deleteExpenseChecked(posD);
                         System.out.println("Expense deleted.");
-                    } else {
-                        System.out.println("Expense not found.");
+                    } catch (RecordNotFoundException e) {
+                        System.out.println("Cannot delete: " + e.getMessage());
                     }
                     break;
                 case 6:
@@ -417,11 +427,14 @@ public class Menu {
                     if (!isNormalUser()) break;
                     String cat = readLine("Category: ");
                     double limit = readDouble("Monthly limit (RM): ");
-                    if (fm.setBudget(cat, limit)) {
+                    try {
+                        fm.setBudgetChecked(cat, limit);
                         System.out.println("Budget saved!");
-                    } else {
-                        System.out.println("Invalid limit (must be > RM0), "
-                                + "or category does not exist.");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot set budget: " + e.getMessage());
+                    } catch (CategoryNotFoundException e) {
+                        System.out.println("Cannot set budget: " + e.getMessage()
+                                + " Ask an Admin to add categories.");
                     }
                     break;
                 case 2:
@@ -488,10 +501,13 @@ public class Menu {
                 case 3:
                     String gName = readLine("Goal name: ");
                     double amt = readDouble("Amount to save (RM): ");
-                    if (fm.addToGoal(gName, amt)) {
+                    try {
+                        fm.addToGoalChecked(gName, amt);
                         System.out.println("Savings added!");
-                    } else {
-                        System.out.println("Goal not found or invalid amount.");
+                    } catch (InvalidAmountException e) {
+                        System.out.println("Cannot add savings: " + e.getMessage());
+                    } catch (RecordNotFoundException e) {
+                        System.out.println("Cannot add savings: " + e.getMessage());
                     }
                     break;
                 case 4:

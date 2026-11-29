@@ -106,6 +106,18 @@ public class UserStore {
         return true;
     }
 
+    // Menu-facing register path: throws DuplicateUsernameException so the
+    // UI can show a specific message instead of a generic failure.
+    public void registerChecked(String username, String password,
+                                String fullName, boolean asAdmin)
+            throws DuplicateUsernameException {
+        if (findUser(username) != null) {
+            throw new DuplicateUsernameException(
+                    "Username \"" + username + "\" is already taken!");
+        }
+        register(username, password, fullName, asAdmin);
+    }
+
     // ===== LOOKUP (used by login) =====
 
     public User findUser(String username) {

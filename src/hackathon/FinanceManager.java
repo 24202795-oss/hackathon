@@ -340,6 +340,101 @@ public class FinanceManager {
         return true;
     }
 
+    // ===== EXCEPTION-BASED OPERATIONS (menu-facing paths) =====
+    // The boolean addX/updateX/deleteX methods above stay for the
+    // frontend API layer; the menu-facing paths below throw our custom
+    // exceptions so the UI can show a specific error message per failure.
+
+    // Menu path for adding an expense: throws instead of returning false.
+    public void addExpenseChecked(Expense expense)
+            throws InvalidAmountException, CategoryNotFoundException {
+        if (expense == null || expense.getAmount() <= 0) {
+            throw new InvalidAmountException("Amount must be greater than RM0!");
+        }
+        if (!isValidCategory(expense.getCategory())) {
+            throw new CategoryNotFoundException(
+                    "Category \"" + expense.getCategory() + "\" does not exist!");
+        }
+        addExpense(expense);
+    }
+
+    // Menu path for adding income.
+    public void addIncomeChecked(Income income) throws InvalidAmountException {
+        if (income == null || income.getAmount() <= 0) {
+            throw new InvalidAmountException("Amount must be greater than RM0!");
+        }
+        addIncome(income);
+    }
+
+    // Menu path for updating an income amount by source.
+    public void updateIncomeAmountChecked(String source, double newAmount)
+            throws InvalidAmountException, RecordNotFoundException {
+        if (newAmount <= 0) {
+            throw new InvalidAmountException("Amount must be greater than RM0!");
+        }
+        Income found = searchIncomeBySource(source);
+        if (found == null) {
+            throw new RecordNotFoundException("No income from \"" + source + "\" found!");
+        }
+        found.setAmount(newAmount);
+    }
+
+    // Menu path for deleting an income record by position.
+    public void deleteIncomeChecked(int position) throws RecordNotFoundException {
+        if (!deleteIncome(position)) {
+            throw new RecordNotFoundException("Income record " + position + " does not exist!");
+        }
+    }
+
+    // Menu path for updating an expense amount by position.
+    public void updateExpenseAmountChecked(int position, double newAmount)
+            throws InvalidAmountException, RecordNotFoundException {
+        if (newAmount <= 0) {
+            throw new InvalidAmountException("Amount must be greater than RM0!");
+        }
+        if (!updateExpenseAmount(position, newAmount)) {
+            throw new RecordNotFoundException("Expense record " + position + " does not exist!");
+        }
+    }
+
+    // Menu path for deleting an expense by position.
+    public void deleteExpenseChecked(int position) throws RecordNotFoundException {
+        if (!deleteExpense(position)) {
+            throw new RecordNotFoundException("Expense record " + position + " does not exist!");
+        }
+    }
+
+    // Menu path for setting a budget.
+    public void setBudgetChecked(String category, double limit)
+            throws InvalidAmountException, CategoryNotFoundException {
+        if (limit <= 0) {
+            throw new InvalidAmountException("Monthly limit must be greater than RM0!");
+        }
+        if (!isValidCategory(category)) {
+            throw new CategoryNotFoundException(
+                    "Category \"" + category + "\" does not exist!");
+        }
+        setBudget(category, limit);
+    }
+
+    // Menu path for adding money to a savings goal.
+    public void addToGoalChecked(String goalName, double amount)
+            throws InvalidAmountException, RecordNotFoundException {
+        SavingsGoal goal = findGoal(goalName);
+        if (goal == null) {
+            throw new RecordNotFoundException("Goal \"" + goalName + "\" not found!");
+        }
+        if (amount <= 0) {
+            throw new InvalidAmountException("Amount to save must be greater than RM0!");
+        }
+        if (goal.getSavedAmount() + amount > goal.getTargetAmount()) {
+            throw new InvalidAmountException(
+                    "Saved amount cannot exceed the target (remaining: RM"
+                    + goal.getRemaining() + ")!");
+        }
+        goal.addSavings(amount);
+    }
+
     // ===== BUDGET operations (filtered by owner) =====
 
     // Business rule: budget must be greater than RM0
