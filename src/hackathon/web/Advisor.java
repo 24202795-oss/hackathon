@@ -20,15 +20,19 @@ import java.time.Duration;
 public final class Advisor {
     private final HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(10)).build();
+    // The fallback temporarily replaces global System.out, so only one may run
+    // at a time across the whole JVM (WebServer serves from a thread pool).
+    private static final Object FALLBACK_LOCK = new Object();
 
     public JsonObject ask(String question, JsonObject context, FinanceManager manager) {
-        if (!aiConfigured()) return fallback(question, manager);
+        if (!aiConfigured()) return fallback(manager);
         try {
             return liveAsk(question, context);
         } catch (ApiException e) {
-            // Provider down/busy: degrade to the rule engine instead of an error page.
-            if (e.status == 503) throw e; // genuinely not configured should not be masked
-            return fallback(question, manager);
+            // Provider failures (busy, down, timeout, interrupted) degrade to the
+            // rule engine instead of an error page; only a programming error is re-thrown.
+            if (e.status >= 500 && e.code.startsWith("AI_")) return fallback(manager);
+            throw e;
         }
     }
 
@@ -39,40 +43,39 @@ public final class Advisor {
     }
 
     /** Rule-based advice from the console app's AHelper, captured from its console output. */
-    private JsonObject fallback(String question, FinanceManager manager) {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        PrintStream original = System.out;
-        // Each section is captured independently: one section failing (e.g. a
+    private JsonObject fallback(FinanceManager manager) {
+        // Each section captures into its OWN buffer: one section failing (e.g. a
         // date-format edge case) must not wipe the advice that did work.
         Runnable[] sections = {
             () -> new AHelper(manager).analyzeSpending(),
             () -> new AHelper(manager).predictBudgetStatus(),
             () -> new AHelper(manager).giveTips()
         };
-        try {
-            PrintStream capture = new PrintStream(buffer, true, java.nio.charset.StandardCharsets.UTF_8);
-            System.setOut(capture);
+        StringBuilder advice = new StringBuilder();
+        PrintStream original = System.out;
+        synchronized (FALLBACK_LOCK) {
             for (Runnable section : sections) {
-                int before = buffer.size();
+                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                 try {
+                    PrintStream capture = new PrintStream(buffer, true, java.nio.charset.StandardCharsets.UTF_8);
+                    System.setOut(capture);
                     section.run();
-                    capture.println();
                 } catch (RuntimeException e) {
-                    // Drop this section's partial output, keep the rest flowing.
-                    if (buffer.size() > before) buffer.reset();
-                    if (buffer.size() == 0) buffer.reset();
-                    capture.println("(One analysis section is unavailable for this data.)");
+                    System.err.println("AHelper section failed: " + e.getClass().getSimpleName());
+                } finally {
+                    System.setOut(original);
                 }
+                String text = buffer.toString(java.nio.charset.StandardCharsets.UTF_8).trim();
+                if (!text.isEmpty()) advice.append(text).append("\n\n");
             }
-        } finally {
-            System.setOut(original);
         }
-        String captured = buffer.toString(java.nio.charset.StandardCharsets.UTF_8).trim();
-        if (captured.isBlank()) {
-            captured = "No advice is available yet — record some income and expenses and ask again!";
+        if (advice.length() == 0) {
+            advice.append("No advice is available yet — record some income and expenses and ask again!");
         }
-        String answer = "[Built-in rule-based advisor — no AI key is configured on this server]\n\n" + captured;
-        return Json.object("answer", answer, "source", "rules");
+        return Json.object("answer",
+                "[Built-in rule-based advisor — no AI key is configured on this server]\n\n"
+                + advice.toString().trim(),
+                "source", "rules");
     }
 
     private JsonObject liveAsk(String question, JsonObject context) {

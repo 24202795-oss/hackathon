@@ -6,8 +6,11 @@
 > stable IDs and web-only fields in `.runtime/web-state.txt`. The earlier
 > proposal label below is retained for historical context.
 > `PUT /api/budgets/monthly-limit` accepts `{ "limit": <integer sen> }`.
-> `POST /api/advice` returns `{ "answer": "..." }`; browser-supplied context
-> is ignored. Errors consistently use `{ "error": { "code", "message" } }`.
+> `POST /api/advice` returns `{ "answer": "...", "source": "ai" | "rules" }`;
+> browser-supplied context is ignored. `source: "ai"` = server-side OpenAI
+> call; `source: "rules"` = the built-in rule-based AHelper fallback used
+> when no AI key is configured or the provider fails. Errors consistently
+> use `{ "error": { "code", "message" } }`.
 > Student finance endpoints reject administrator sessions, matching the
 > original console roles. `/api/categories` and `/api/users` support admin
 > management; only admins may create admin accounts. Logged-in admin account

@@ -154,9 +154,18 @@ uses the AI service.
 Outside Replit, the app reads `OPENAI_API_KEY` from the server's environment.
 An optional `OPENAI_BASE_URL` selects an OpenAI-compatible provider. Do not put
 keys in Java source, HTML, GitHub, screenshots, reports, or chat. Configure them
-using your environment's secure secret facilities. If no key is configured,
-the advisor returns a clear unavailable message; ordinary finance features work.
-The optional `SMARTSPEND_AI_MODEL` environment variable overrides `gpt-5-mini`.
+using your environment's secure secret facilities. The optional
+`SMARTSPEND_AI_MODEL` environment variable overrides `gpt-5-mini`.
+
+**No key configured? The advisor still answers.** Since December 2026, when
+no AI key is set (or the provider fails), `/api/advice` falls back to the
+team's rule-based `AHelper` expert system (spending analysis, budget
+prediction, personalised tips — the same engine as the console app). The
+answer is prefixed with "[Built-in rule-based advisor — no AI key is
+configured on this server]" and the JSON response carries `"source"`:
+`"ai"` (OpenAI) or `"rules"` (fallback). Ordinary finance features always
+work; provider failures never produce a fake canned "AI" answer — they
+produce clearly-labelled rule-based advice instead.
 
 Only the signed-in student's server-computed totals, category amounts, budgets
 and numerical savings progress/dates are sent, along with their question.
