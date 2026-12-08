@@ -98,6 +98,22 @@
     if (elErr) elErr.hidden = true;
   }
 
+  // Prevents duplicate submits: ignores re-submits while a request is pending.
+  function guardSubmit(fn) {
+    return async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (form.dataset.busy) return;
+      form.dataset.busy = "1";
+      const btn = form.querySelector("button[type=submit]");
+      if (btn) btn.disabled = true;
+      try { await fn(e); } finally {
+        delete form.dataset.busy;
+        if (btn) btn.disabled = false;
+      }
+    };
+  }
+
   let confirmCallback = null;
   function confirmDialog(message, onYes) {
     $("#confirmMessage").textContent = message;
@@ -163,6 +179,7 @@
   function renderError(container, err, retry) {
     // Session expired (live mode 401): return to the login screen
     if (err.status === 401 && !Api.getSession()) {
+      clearAccountState();
       renderUserChip(null);
       showAuth(true);
       switchAuthTab(true);
@@ -170,14 +187,14 @@
     }
     container.innerHTML = `
       <div class="error-banner">
-        <span>⚠️ ${esc(err.message || "Something went wrong")}</span>
+        <span>${esc(err.message || "Something went wrong")}</span>
         <button class="btn btn-ghost btn-sm" id="retryBtn">Retry</button>
       </div>`;
     const b = container.querySelector("#retryBtn");
     if (b) b.addEventListener("click", retry);
   }
   function emptyState(icon, title, desc) {
-    return `<div class="empty-state"><div class="es-icon">${icon}</div><div class="es-title">${esc(title)}</div>${esc(desc)}</div>`;
+    return `<div class="empty-state">${icon ? `<div class="es-icon">${icon}</div>` : ""}<div class="es-title">${esc(title)}</div>${esc(desc)}</div>`;
   }
 
   // ---------- option builders ----------
@@ -240,17 +257,17 @@
       ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Category name</th></tr></thead><tbody>
           ${cats.map((c, i) => `<tr><td>${i + 1}</td><td><span class="chip cat-chip">${esc(c.name)}</span></td></tr>`).join("")}
         </tbody></table></div>`
-      : emptyState("🏷️", "No categories", "Add the first expense category above.");
+      : emptyState("", "No categories", "Add the first expense category above.");
 
     $("#adminUserList").innerHTML = users.length
       ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Username</th><th>Full name</th><th>Role</th></tr></thead><tbody>
           ${users.map((u) => `<tr><td><strong>${esc(u.username)}</strong></td><td>${esc(u.fullName)}</td>
             <td>${u.role === "admin" ? '<span class="chip type-chip-discretionary">Admin</span>' : '<span class="chip type-chip-essential">User</span>'}</td></tr>`).join("")}
         </tbody></table></div>`
-      : emptyState("👥", "No users", "Register a user below.");
+      : emptyState("", "No users", "Register a user below.");
   }
 
-  $("#adminCategoryForm").addEventListener("submit", async (e) => {
+  $("#adminCategoryForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     const input = $("#adminCategoryName");
     try {
@@ -261,9 +278,9 @@
     } catch (err) {
       toast(err.message, "error");
     }
-  });
+  }));
 
-  $("#adminRegisterForm").addEventListener("submit", async (e) => {
+  $("#adminRegisterForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("adminRegister");
     const form = e.target;
@@ -283,7 +300,7 @@
     } catch (err) {
       showFormError("adminRegister", err.message);
     }
-  });
+  }));
 
   // ---------- DASHBOARD ----------
   async function loadDashboard() {
@@ -306,7 +323,7 @@
   function renderDashboard(d) {
     const month = nowYm();
     $("#dashMonth").textContent = monthLabel(month);
-    $("#welcomeMsg").textContent = "Welcome back 👋";
+    $("#welcomeMsg").textContent = "Welcome back";
 
     const cardData = [
       { label: "Total income (all time)", value: fmtRM(d.totals.income), sub: `${fmtRM(d.totals.monthIncome)} this month`, accent: "#059669", icon: iconSvg("income") },
@@ -350,22 +367,22 @@
     // goals overview
     $("#dashGoalOverview").innerHTML = d.goals.length
       ? d.goals.map(goalRowHtml).join("")
-      : emptyState("🎯", "No goals yet", "Create a savings goal to see progress here.");
+      : emptyState("", "No goals yet", "Create a savings goal to see progress here.");
 
     // recent transactions
     $("#dashRecentTx").innerHTML = d.recentTransactions.length
       ? d.recentTransactions.map(txRowHtml).join("")
-      : emptyState("🧾", "No transactions yet", "Add income or expenses to get started.");
+      : emptyState("", "No transactions yet", "Add income or expenses to get started.");
 
     // alerts preview
     $("#dashAlerts").innerHTML = d.alerts.length
       ? d.alerts.map((a) => alertItemHtml(a)).join("")
-      : emptyState("🔔", "All clear", "No budget alerts right now. Keep it up!");
+      : emptyState("", "All clear", "No budget alerts right now. Keep it up!");
 
     // SDG
     $("#dashSdg").innerHTML = sdgHtml(d.sdg);
 
-    $("#dashAiInsight").textContent = d.aiInsight;
+    $("#dashAiInsight").textContent = d.aiInsight || "No summary available yet. Add income and expenses to see a summary of this month.";
     updateAlertBadge();
   }
 
@@ -387,7 +404,7 @@
     return `
       <div style="padding:6px 0;">
         <div style="display:flex; justify-content:space-between; font-size:.82rem; margin-bottom:5px;">
-          <span style="font-weight:600;">${esc(g.name)} ${g.completed ? "✅" : ""}</span>
+          <span style="font-weight:600;">${esc(g.name)} ${g.completed ? "(completed)" : ""}</span>
           <span style="color:var(--ink-500);">${esc(fmtRM(g.saved))} / ${esc(fmtRM(g.target))}</span>
         </div>
         <div class="progress ${g.completed ? "status-green" : ""}"><div class="progress-bar" style="width:${g.progressPercent}%; background:${g.completed ? "var(--emerald-500)" : "var(--violet-500)"}"></div></div>
@@ -412,8 +429,8 @@
         <div class="sdg-stat"><span>Discretionary spending this month</span><span class="num">${sdg.discretionaryPercent}% · ${esc(fmtRM(sdg.discretionaryTotal))}</span></div>
         <div class="sdg-stat"><span>Essential spending</span><span class="num">${esc(fmtRM(sdg.essentialTotal))}</span></div>
       </div>
-      <div class="sdg-tip">💡 ${esc(sdg.tips[0])}</div>
-      <div class="sdg-tip">🌱 ${esc(sdg.tips[1])}</div>`;
+      <div class="sdg-tip">${esc(sdg.tips[0])}</div>
+      <div class="sdg-tip">${esc(sdg.tips[1])}</div>`;
   }
 
   function iconSvg(kind) {
@@ -455,7 +472,7 @@
       <span class="big-num" style="color:var(--emerald-700)">${fmtRM(total)}</span>`;
 
     if (!rows.length) {
-      $("#incomeTableWrap").innerHTML = emptyState("💰", "No income records", "Add your first income record using the “Add income” button.");
+      $("#incomeTableWrap").innerHTML = emptyState("", "No income records", "Add your first income record using the “Add income” button.");
       return;
     }
     $("#incomeTableWrap").innerHTML = `
@@ -470,8 +487,8 @@
               <td>${r.recurring ? '<span class="chip type-chip-essential">Monthly</span>' : '<span class="muted">One-time</span>'}</td>
               <td class="num" style="text-align:right; color:var(--emerald-700);">+${fmtRM(r.amount)}</td>
               <td><div class="row-actions">
-                <button class="icon-btn" data-edit-income="${r.id}" title="Edit" aria-label="Edit income">✏️</button>
-                <button class="icon-btn danger" data-del-income="${r.id}" title="Delete" aria-label="Delete income">🗑️</button>
+                <button class="icon-btn" data-edit-income="${r.id}" title="Edit" aria-label="Edit income">Edit</button>
+                <button class="icon-btn danger" data-del-income="${r.id}" title="Delete" aria-label="Delete income">Del</button>
               </div></td>
             </tr>`).join("")}
         </tbody>
@@ -551,7 +568,7 @@
     }
   });
 
-  $("#incomeForm").addEventListener("submit", async (e) => {
+  $("#incomeForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("income");
     const form = e.target;
@@ -582,7 +599,7 @@
     } catch (err) {
       showFormError("income", err.message);
     }
-  });
+  }));
 
   // ---------- EXPENSES ----------
   async function loadExpenses() {
@@ -613,7 +630,7 @@
       <span class="chip type-chip-discretionary">Discretionary ${fmtRM(total - essential)}</span>`;
 
     if (!rows.length) {
-      $("#expenseTableWrap").innerHTML = emptyState("🧾", "No expense records", "Track your first expense using the “Add expense” button.");
+      $("#expenseTableWrap").innerHTML = emptyState("", "No expense records", "Track your first expense using the “Add expense” button.");
       return;
     }
     $("#expenseTableWrap").innerHTML = `
@@ -630,8 +647,8 @@
                 : '<span class="chip type-chip-discretionary">Discretionary</span>'}</td>
               <td class="num" style="text-align:right;">−${fmtRM(r.amount)}</td>
               <td><div class="row-actions">
-                <button class="icon-btn" data-edit-expense="${r.id}" title="Edit" aria-label="Edit expense">✏️</button>
-                <button class="icon-btn danger" data-del-expense="${r.id}" title="Delete" aria-label="Delete expense">🗑️</button>
+                <button class="icon-btn" data-edit-expense="${r.id}" title="Edit" aria-label="Edit expense">Edit</button>
+                <button class="icon-btn danger" data-del-expense="${r.id}" title="Delete" aria-label="Delete expense">Del</button>
               </div></td>
             </tr>`).join("")}
         </tbody>
@@ -679,7 +696,7 @@
     }
   });
 
-  $("#expenseForm").addEventListener("submit", async (e) => {
+  $("#expenseForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("expense");
     const form = e.target;
@@ -710,7 +727,7 @@
     } catch (err) {
       showFormError("expense", err.message);
     }
-  });
+  }));
 
   // ---------- BUDGETS ----------
   async function loadBudgets() {
@@ -765,7 +782,7 @@
               <button class="btn btn-ghost btn-sm" data-edit-budget="${b.id}">Edit</button>
             </div>
           </div>`).join("")
-      : emptyState("🥧", "No budgets set", "Set a category budget to track your monthly limits.");
+      : emptyState("", "No budgets set", "Set a category budget to track your monthly limits.");
   }
 
   document.addEventListener("click", (e) => {
@@ -781,7 +798,7 @@
     }
   });
 
-  $("#budgetForm").addEventListener("submit", async (e) => {
+  $("#budgetForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("budget");
     const form = e.target;
@@ -793,9 +810,9 @@
       closeModal("budgetModal");
       loadBudgets();
     } catch (err) { showFormError("budget", err.message); }
-  });
+  }));
 
-  $("#monthlyLimitForm").addEventListener("submit", async (e) => {
+  $("#monthlyLimitForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("monthlyLimit");
     const sen = Api.ringgitToSen(e.target.limitRinggit.value);
@@ -806,7 +823,7 @@
       closeModal("monthlyLimitModal");
       loadBudgets();
     } catch (err) { showFormError("monthlyLimit", err.message); }
-  });
+  }));
 
   // ---------- SAVINGS ----------
   async function loadSavings() {
@@ -834,11 +851,11 @@
             <div class="bc-head">
               <span class="bc-cat"><span class="bc-dot"></span>${esc(g.name)}</span>
               <div class="row-actions">
-                <button class="icon-btn" data-edit-goal="${g.id}" title="Add saved amount / edit" aria-label="Edit goal">✏️</button>
-                <button class="icon-btn danger" data-del-goal="${g.id}" title="Delete" aria-label="Delete goal">🗑️</button>
+                <button class="icon-btn" data-edit-goal="${g.id}" title="Add saved amount / edit" aria-label="Edit goal">Edit</button>
+                <button class="icon-btn danger" data-del-goal="${g.id}" title="Delete" aria-label="Delete goal">Del</button>
               </div>
             </div>
-            ${g.completed ? '<div class="goal-complete-banner">🎉 Goal reached!</div>' : ""}
+            ${g.completed ? '<div class="goal-complete-banner">Goal reached!</div>' : ""}
             <div class="bc-row">
               <div class="progress" style="height:12px;"><div class="progress-bar" style="width:${g.progressPercent}%; background:${g.completed ? "var(--emerald-500)" : "var(--violet-500)"}"></div></div>
               <span class="bc-pct">${g.progressPercent}%</span>
@@ -852,7 +869,7 @@
               <span>${estTimeText(g)}</span>
             </div>
           </div>`).join("")
-      : emptyState("🎯", "No savings goals", "Create your first goal — emergency fund, laptop, travel or tuition.");
+      : emptyState("", "No savings goals", "Create your first goal — emergency fund, laptop, travel or tuition.");
   }
 
   function estTimeText(g) {
@@ -893,7 +910,7 @@
     }
   });
 
-  $("#savingsForm").addEventListener("submit", async (e) => {
+  $("#savingsForm").addEventListener("submit", guardSubmit(async (e) => {
     e.preventDefault();
     clearFormError("savings");
     const form = e.target;
@@ -923,7 +940,7 @@
       closeModal("savingsModal");
       loadSavings();
     } catch (err) { showFormError("savings", err.message); }
-  });
+  }));
 
   // ---------- REPORTS ----------
   async function loadReports() {
@@ -1000,13 +1017,13 @@
   }
 
   const ALERT_ICONS = {
-    warning: "⚠️", exceeded: "🚨", success: "🎉", info: "💡"
+    warning: "!", exceeded: "!!", success: "OK", info: "i"
   };
 
   function alertItemHtml(a) {
     return `
       <div class="alert-item severity-${esc(a.severity)} ${a.read ? "" : "unread"}">
-        <div class="alert-icon">${ALERT_ICONS[a.severity] || "🔔"}</div>
+        <div class="alert-icon">${ALERT_ICONS[a.severity] || "i"}</div>
         <div style="flex:1;">
           <div class="alert-title">${esc(a.title)} ${a.read ? "" : '<span class="unread-dot" title="Unread"></span>'}</div>
           <div class="alert-desc">${esc(a.message)}</div>
@@ -1020,7 +1037,7 @@
     $("#alertsSummary").textContent = `${state.alerts.length} alert${state.alerts.length === 1 ? "" : "s"} · ${unread} unread`;
     $("#alertsList").innerHTML = state.alerts.length
       ? state.alerts.map(alertItemHtml).join("")
-      : emptyState("🔔", "No alerts", "You are within your budgets — no warnings to show. Great job staying on track!");
+      : emptyState("", "No alerts", "You are within your budgets — no warnings to show. Great job staying on track!");
     updateAlertBadge();
   }
 
@@ -1051,23 +1068,48 @@
     "How can I practise responsible consumption?"
   ];
   let chatInitialised = false;
+  let chatBusy = false;
+  let chatGeneration = 0; // bumps on account switch so late answers are dropped
+
+  const CHAT_INTRO = "This advisor gives general educational money tips for students. "
+    + "Only when you send a question, a summary of your SmartSpend figures (totals, budgets, goals) is sent "
+    + "through the SmartSpend server to OpenAI to generate the answer. Your password and login details are never shared. "
+    + "Answers are not professional financial advice.";
 
   function initChat(force) {
     if (chatInitialised && !force) return;
     chatInitialised = true;
     const body = $("#chatBody");
     if (!body.children.length) {
-      body.innerHTML = `<div class="msg ai">👋 Hi! I'm your SmartSpend advisor. Ask me anything about your income, expenses, budgets or savings goals. Your question is sent to the Java backend, which calls the AI service — no keys are stored in your browser.</div>`;
+      body.innerHTML = `<div class="msg ai">${esc(CHAT_INTRO)}</div>`;
     }
     $("#chatSuggestions").innerHTML = SUGGESTED_QUESTIONS.map((q) => `<button type="button" class="suggest-btn">${esc(q)}</button>`).join("");
+    setChatBusy(chatBusy);
+  }
+  function resetChat() {
+    chatGeneration++;
+    chatInitialised = false;
+    chatBusy = false;
+    state.chatHistory = [];
+    $("#chatBody").innerHTML = "";
+    $("#chatSuggestions").innerHTML = "";
+    $("#chatInput").value = "";
+    setChatBusy(false);
+  }
+  function setChatBusy(busy) {
+    chatBusy = busy;
+    $("#chatSend").disabled = busy;
+    $("#chatInput").disabled = busy;
+    $$("#chatSuggestions .suggest-btn").forEach((b) => { b.disabled = busy; });
   }
   $("#chatSuggestions").addEventListener("click", (e) => {
     const btn = e.target.closest(".suggest-btn");
-    if (btn) askAdvisor(btn.textContent);
+    if (btn && !chatBusy) askAdvisor(btn.textContent);
   });
 
   $("#chatForm").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (chatBusy) return;
     const input = $("#chatInput");
     const q = input.value.trim();
     if (!q) return;
@@ -1076,29 +1118,67 @@
   });
 
   async function askAdvisor(question) {
+    if (chatBusy) return;
     initChat();
+    const gen = chatGeneration;
+    setChatBusy(true);
     const body = $("#chatBody");
     body.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(question)}</div>`);
     const loadingId = "chatLoading-" + Date.now();
-    body.insertAdjacentHTML("beforeend", `<div class="msg ai loading" id="${loadingId}">Thinking…</div>`);
+    body.insertAdjacentHTML("beforeend", `<div class="msg ai loading" id="${loadingId}">Thinking… this can take up to a minute.</div>`);
     body.scrollTop = body.scrollHeight;
 
     try {
-      const answer = await Api.getAdvice(question, { hasDashboard: !!state.dashboard });
-      document.getElementById(loadingId).remove();
+      const answer = await Api.getAdvice(question, {});
+      if (gen !== chatGeneration) return; // account switched meanwhile
+      const l = document.getElementById(loadingId); if (l) l.remove();
       state.chatHistory.push({ question, answer });
       body.insertAdjacentHTML("beforeend", `<div class="msg ai">${esc(answer)}</div>`);
     } catch (err) {
-      document.getElementById(loadingId).remove();
+      if (gen !== chatGeneration) return;
+      const l = document.getElementById(loadingId); if (l) l.remove();
+      if (err.status === 401 && !Api.getSession()) {
+        setChatBusy(false);
+        renderError(body, err, () => {});
+        return;
+      }
       const retryId = "chatRetry-" + Date.now();
       body.insertAdjacentHTML("beforeend", `
         <div class="msg ai msg-error">
-          Sorry, I could not reach the advisor service: ${esc(err.message)}<br>
+          Sorry, the advisor could not answer: ${esc(err.message)}<br>
           <div class="msg-actions"><button class="btn btn-ghost" id="${retryId}">Retry</button></div>
         </div>`);
-      document.getElementById(retryId).addEventListener("click", () => askAdvisor(question));
+      document.getElementById(retryId).addEventListener("click", (ev) => {
+        ev.currentTarget.closest(".msg-actions").remove();
+        askAdvisor(question);
+      });
+    } finally {
+      if (gen === chatGeneration) setChatBusy(false);
     }
     body.scrollTop = body.scrollHeight;
+  }
+
+  // Clear every piece of cached account data so nothing leaks between accounts.
+  function clearAccountState() {
+    state.meta = null; state.dashboard = null; state.income = []; state.expenses = [];
+    state.budgets = null; state.savings = []; state.reports = null; state.alerts = [];
+    state.editIncomeId = null; state.editExpenseId = null; state.editGoalId = null;
+    resetChat();
+    ["#dashSummaryCards", "#dashDonut", "#dashDonutLegend", "#dashTrend", "#dashBudgetOverview",
+     "#dashGoalOverview", "#dashRecentTx", "#dashAlerts", "#dashSdg",
+     "#incomeTotalCard", "#incomeTableWrap", "#expenseTotalCard", "#expenseTableWrap",
+     "#budgetSummaryCard", "#budgetMonthlyLimit", "#budgetList", "#savingsTotalCard", "#savingsList",
+     "#reportSummaryCards", "#reportDonut", "#reportDonutLegend", "#reportTypeBars", "#reportLine", "#reportStats",
+     "#alertsList", "#alertsSummary", "#adminOverview", "#adminCategoryList", "#adminUserList"
+    ].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = ""; });
+    $("#dashAiInsight").textContent = "Loading…";
+    ["#incomeSearch", "#incomeCategoryFilter", "#incomeMonthFilter", "#expenseSearch", "#expenseCategoryFilter",
+     "#expenseTypeFilter", "#expenseMonthFilter", "#reportMonth"].forEach((sel) => { const el = $(sel); if (el) el.value = ""; });
+    ["incomeForm", "expenseForm", "budgetForm", "monthlyLimitForm", "savingsForm", "adminRegisterForm"].forEach((id) => {
+      const f = document.getElementById(id); if (f) f.reset();
+    });
+    $$(".modal-overlay").forEach((m) => { m.hidden = true; });
+    updateAlertBadge();
   }
 
   // ---------- AUTHENTICATION ----------
@@ -1144,7 +1224,7 @@
     const isPw = input.type === "password";
     input.type = isPw ? "text" : "password";
     t.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
-    t.textContent = isPw ? "🙈" : "👁️";
+    t.textContent = isPw ? "Hide" : "Show";
   });
 
   $("#loginForm").addEventListener("submit", async (e) => {
@@ -1191,6 +1271,7 @@
 
   $("#logoutBtn").addEventListener("click", async () => {
     await Api.logout();
+    clearAccountState();
     renderUserChip(null);
     showAuth(true);
     switchAuthTab(true);
@@ -1198,6 +1279,7 @@
   });
 
   function startApp(session) {
+    clearAccountState();
     renderUserChip(session);
     showAuth(false);
     loadMeta();
@@ -1269,7 +1351,7 @@
       }
     }
     // Admins skip personal-finance data loading entirely
-    if (isAdmin(session)) return;
+    if (isAdmin(session)) { navigate("admin"); return; }
     await loadMeta();
     const initial = location.hash.replace("#/", "") || "dashboard";
     navigate(PAGES.includes(initial) ? initial : "dashboard");

@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SmartSpend — personal finance manager for Malaysian university students. SDG 12: Responsible Consumption.">
   <title>SmartSpend · Student Finance Manager</title>
+  <meta property="og:title" content="SmartSpend · Student Finance Manager">
+  <meta property="og:description" content="Track income, expenses, budgets and savings goals in RM — built for Malaysian university students. SDG 12: Responsible Consumption.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
@@ -99,7 +103,7 @@
         <label>Password
           <div class="pw-row">
             <input type="password" name="password" class="input" required autocomplete="current-password" placeholder="Your password">
-            <button type="button" class="icon-btn pw-toggle" data-toggle-pw="loginForm" aria-label="Show password" aria-pressed="false">👁️</button>
+            <button type="button" class="icon-btn pw-toggle" data-toggle-pw="loginForm" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </label>
         <div class="form-error" id="loginFormError" hidden></div>
@@ -118,7 +122,7 @@
         <label>Password
           <div class="pw-row">
             <input type="password" name="password" class="input" required minlength="4" autocomplete="new-password" placeholder="At least 4 characters">
-            <button type="button" class="icon-btn pw-toggle" data-toggle-pw="registerForm" aria-label="Show password" aria-pressed="false">👁️</button>
+            <button type="button" class="icon-btn pw-toggle" data-toggle-pw="registerForm" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </label>
         <label>Confirm password
@@ -158,7 +162,7 @@
     <section class="page" id="page-dashboard" hidden>
       <div class="welcome-row">
         <div>
-          <h2 id="welcomeMsg">Welcome back 👋</h2>
+          <h2 id="welcomeMsg">Welcome back</h2>
           <p class="muted" id="dashDate"></p>
         </div>
         <div class="month-chip" id="dashMonth"></div>
@@ -226,7 +230,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M2 12h4M18 12h4M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9"/></svg>
         </div>
         <div class="ai-strip-body">
-          <div class="chip ai-chip">AI insight · from Java backend</div>
+          <div class="chip ai-chip">Monthly summary · calculated by SmartSpend (not AI)</div>
           <p id="dashAiInsight">Loading…</p>
         </div>
         <a href="#/advisor" class="btn btn-ghost">Ask AI advisor</a>
@@ -355,7 +359,7 @@
           <div class="chat-bot-avatar" aria-hidden="true">AI</div>
           <div>
             <div class="chat-title">SmartSpend Advisor</div>
-            <div class="muted chat-sub">Answers are generated through the Java backend — no API keys in the browser.</div>
+            <div class="muted chat-sub">Educational tips only, not professional financial advice. Your figures are sent to OpenAI only when you ask.</div>
           </div>
         </div>
         <div class="chat-body" id="chatBody" aria-live="polite"></div>

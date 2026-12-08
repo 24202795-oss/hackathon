@@ -1,5 +1,10 @@
 # SmartSpend — Frontend README
 
+> **Current run instructions:** this site now defaults to the live Java API.
+> Run the Java server using [MEMBER4_GUIDE.md](MEMBER4_GUIDE.md), not just a
+> static server. The demo-mode instructions below are historical; mock mode
+> remains available only by explicitly changing `API_CONFIG.mode` back to `"mock"`.
+
 SmartSpend is a personal finance web application for Malaysian university students (MYR), built for the WIX1002 FOP / ILMUcode Hackathon, Track 8 (Fintech & Personal Finance), aligned with SDG 12 — Responsible Consumption and Production.
 
 **Status: frontend complete including authentication (login/register/logout), running on demonstration (mock) data.** The Java backend (Members 1, 2 and 4) is developed separately; this frontend is prepared to connect to it with a one-line switch.

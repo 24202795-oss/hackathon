@@ -1,5 +1,11 @@
 # SmartSpend — Integration Guide (for Member 4)
 
+> **Implementation update:** the Java integration described here is now
+> implemented. See [MEMBER4_GUIDE.md](MEMBER4_GUIDE.md) for the current run
+> instructions, persistence format and AI setup. The frontend defaults to
+> same-origin live requests (`baseUrl: ""`). The notes below are retained as
+> the team's original integration proposal.
+
 This guide explains how to connect the finished frontend to the Java backend. The frontend was built so that **no redesign is needed** — the switch is one line.
 
 ## 1. The switch

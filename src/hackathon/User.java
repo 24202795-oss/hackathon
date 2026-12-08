@@ -56,6 +56,6 @@ public class User {
 
     // Simple login check: compares stored password with the one typed
     public boolean login(String enteredPassword) {
-        return password.equals(enteredPassword);
+        return PasswordSecurity.verify(password, enteredPassword);
     }
 }

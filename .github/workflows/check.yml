@@ -19,6 +19,13 @@ jobs:
         run: javac hackathon/*.java
       - name: Console smoke test (exceptions, isolation, persistence)
         run: bash scripts/smoke-test.sh
+      - name: Compile Java web server
+        run: mvn -q compile dependency:copy-dependencies -DoutputDirectory=build/dependency
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Java API integration checks (isolated text files)
+        run: python scripts/api-smoke-test.py
 
   check-js:
     runs-on: ubuntu-latest

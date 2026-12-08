@@ -16,31 +16,41 @@
 
 const API_CONFIG = {
   // -------- SWITCH MODE HERE --------
-  mode: "mock",                 // "mock" | "live"
-  baseUrl: "http://localhost:8080", // Member 4: change to your Java server
-  requestTimeoutMs: 15000
+  mode: "live",                 // "mock" | "live"
+  baseUrl: "",                  // same origin: Java API served at /api
+  requestTimeoutMs: 15000,
+  adviceTimeoutMs: 90000        // AI advice can take longer
 };
 
 const Api = (() => {
   "use strict";
 
   // ---------- helpers ----------
-  function timeoutFetch(url, options) {
+  function timeoutFetch(url, options, timeoutMs) {
     const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
+    const t = setTimeout(() => controller.abort(), timeoutMs || API_CONFIG.requestTimeoutMs);
     return fetch(url, { ...options, signal: controller.signal })
+      .catch((e) => {
+        const err = new Error(e && e.name === "AbortError"
+          ? "The server took too long to respond. Please try again."
+          : "Could not reach the SmartSpend server. Check your connection and try again.");
+        err.status = 0;
+        err.code = e && e.name === "AbortError" ? "TIMEOUT" : "NETWORK";
+        throw err;
+      })
       .finally(() => clearTimeout(t));
   }
 
-  async function request(method, path, body) {
+  async function request(method, path, body, timeoutMs) {
     const res = await timeoutFetch(`${API_CONFIG.baseUrl}${path}`, {
       method,
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...authHeaders()
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    });
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      credentials: "same-origin"
+    }, timeoutMs);
     if (!res.ok) {
       // Expected backend error format: { "error": { "code": "...", "message": "..." } }
       let message = `Request failed (${res.status})`;
@@ -127,7 +137,7 @@ const Api = (() => {
     getBudgets: () => request("GET", "/api/budgets"),
     setBudget: (b) => request("POST", "/api/budgets", b),
     updateBudget: (id, b) => request("PUT", `/api/budgets/${id}`, b),
-    setMonthlyLimit: (lim) => request("PUT", "/api/budgets/monthly-limit", lim),
+    setMonthlyLimit: (sen) => request("PUT", "/api/budgets/monthly-limit", { limit: sen }),
     listSavings: () => request("GET", "/api/savings"),
     createSaving: (g) => request("POST", "/api/savings", g),
     updateSaving: (id, g) => request("PUT", `/api/savings/${id}`, g),
@@ -135,7 +145,13 @@ const Api = (() => {
     getReports: (month) => request("GET", `/api/reports${qs(month ? { month } : null)}`),
     getAlerts: () => request("GET", "/api/alerts"),
     markAlertsRead: () => request("PUT", "/api/alerts/read-all"),
-    getAdvice: (question, context) => request("POST", "/api/advice", { question, context })
+    getAdvice: async (question, context) => {
+      const data = await request("POST", "/api/advice", { question, context: context || {} }, API_CONFIG.adviceTimeoutMs);
+      if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error("The advisor returned an empty answer. Please try again.");
+      }
+      return data.answer;
+    }
   };
 
   function qs(params) {
