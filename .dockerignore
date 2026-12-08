@@ -1,0 +1,15 @@
+.git
+.github
+.runtime
+.scratch
+build
+target
+docs
+scripts
+nbproject
+build.xml
+serve.ps1
+*.class
+*.log
+.env
+.env.*

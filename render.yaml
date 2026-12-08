@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: smartspend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SMARTSPEND_AI_MODEL
+        value: gpt-5-mini
