@@ -1,5 +1,18 @@
 # SmartSpend — Proposed API Contract
 
+> **Implemented integration:** see `MEMBER4_GUIDE.md`. All endpoint groups
+> below now exist. The web adapter issues server-side eight-hour bearer
+> sessions, enforces student/admin roles and record ownership, and stores
+> stable IDs and web-only fields in `.runtime/web-state.txt`. The earlier
+> proposal label below is retained for historical context.
+> `PUT /api/budgets/monthly-limit` accepts `{ "limit": <integer sen> }`.
+> `POST /api/advice` returns `{ "answer": "..." }`; browser-supplied context
+> is ignored. Errors consistently use `{ "error": { "code", "message" } }`.
+> Student finance endpoints reject administrator sessions, matching the
+> original console roles. `/api/categories` and `/api/users` support admin
+> management; only admins may create admin accounts. Logged-in admin account
+> creation returns account details without replacing the caller's session.
+
 > **Status: PROPOSAL.** Every endpoint here must be confirmed with Member 4 (integration developer) before final implementation. The frontend does not assume these exist yet — it currently runs in mock mode.
 
 ## Global conventions

@@ -7,7 +7,7 @@
 # Usage:  bash scripts/smoke-test.sh            (from repo root, or anywhere)
 # This is the CODING_STANDARDS.md "smoke-run one scripted session" check,
 # executable. CI runs it after javac.
-set -u
+set -eu
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_DIR="$REPO_ROOT/src"
@@ -158,10 +158,11 @@ admin
 8
 1
 Food
+5
 8
 1
 Travel
-8
+5
 10
 IN
 )

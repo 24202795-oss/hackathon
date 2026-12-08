@@ -60,7 +60,7 @@ const Charts = (() => {
   // data: [{ label, value (sen), color }]
   function donut(container, data, opts = {}) {
     if (!data.length || data.every((d) => d.value === 0)) {
-      container.innerHTML = `<div class="empty-state"><div class="es-icon">🥧</div><div class="es-title">No data yet</div>Add transactions to see the breakdown.</div>`;
+      container.innerHTML = `<div class="empty-state"><div class="es-title">No data yet</div>Add transactions to see the breakdown.</div>`;
       return;
     }
     const size = 230, cx = size / 2, cy = size / 2, r = size / 2 - 16, stroke = 30;

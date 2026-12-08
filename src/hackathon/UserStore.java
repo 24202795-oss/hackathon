@@ -12,7 +12,8 @@ import java.io.PrintWriter;
  *
  * File format:
  *   users.txt    username|password|fullName|role
- * where role is "user" or "admin".
+ * where role is "user" or "admin". Password may be a legacy plaintext
+ * fixture or pbkdf2$iterations$base64salt$base64hash (new accounts).
  *
  * @author USER
  */
@@ -65,7 +66,9 @@ public class UserStore {
 
     public boolean saveUsers() {
         try {
-            PrintWriter output = new PrintWriter(new FileWriter("users.txt"));
+            java.nio.file.Path temporary = java.nio.file.Path.of("users.txt.tmp");
+            PrintWriter output = new PrintWriter(java.nio.file.Files.newBufferedWriter(temporary,
+                    java.nio.charset.StandardCharsets.UTF_8));
             for (int i = 0; i < userCount; i++) {
                 String role = (users[i] instanceof Admin) ? "admin" : "user";
                 output.println(users[i].getUsername() + "|"
@@ -73,7 +76,18 @@ public class UserStore {
                         + users[i].getFullName() + "|"
                         + role);
             }
+            output.flush();
+            boolean failed = output.checkError();
             output.close();
+            if (failed) return false;
+            try {
+                java.nio.file.Files.move(temporary, java.nio.file.Path.of("users.txt"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                java.nio.file.Files.move(temporary, java.nio.file.Path.of("users.txt"),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
             return true;
         } catch (IOException e) {
             System.out.println("Error saving users.txt!");
@@ -98,12 +112,13 @@ public class UserStore {
             return false; // array full
         }
         if (asAdmin) {
-            addUser(new Admin(username, password, fullName));
+            addUser(new Admin(username, PasswordSecurity.hash(password), fullName));
         } else {
-            addUser(new User(username, password, fullName));
+            addUser(new User(username, PasswordSecurity.hash(password), fullName));
         }
-        saveUsers();
-        return true;
+        if (saveUsers()) return true;
+        users[--userCount] = null;
+        return false;
     }
 
     // Menu-facing register path: throws DuplicateUsernameException so the
@@ -150,5 +165,11 @@ public class UserStore {
 
     public int getUserCount() {
         return userCount;
+    }
+
+    /** Safe bounded account lookup for the admin HTTP adapter. Never serialize passwords. */
+    public User getUserAt(int index) {
+        if (index < 0 || index >= userCount) return null;
+        return users[index];
     }
 }
