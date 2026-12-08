@@ -1,0 +1,147 @@
+<mxfile host="app.diagrams.net" modified="2026-11-29T00:00:00.000Z" agent="ILMUcode" version="24.0.0">
+  <diagram id="classDiagram" name="FOP Class Diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ================= Transaction hierarchy ================= -->
+        <mxCell id="Transaction" value="Transaction&#10;&#10;- owner : String&#10;- date : String&#10;- description : String&#10;- amount : double&#10;&#10;+ displayDetails() : void" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;collapsible=0;rounded=0;shadow=0;strokeColor=#6c8ebf;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="260" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="TransactionFields" value="- owner : String&#10;- date : String&#10;- description : String&#10;- amount : double&#10;&#10;+ displayDetails() : void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" vertex="1" parent="Transaction">
+          <mxGeometry y="26" width="260" height="124" as="geometry" />
+        </mxCell>
+
+        <mxCell id="Income" value="Income&#10;&#10;- source : String&#10;&#10;+ displayDetails() : void" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;collapsible=0;rounded=0;shadow=0;strokeColor=#6c8ebf;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="200" y="280" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="IncomeFields" value="- source : String&#10;&#10;+ displayDetails() : void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;" vertex="1" parent="Income">
+          <mxGeometry y="26" width="240" height="84" as="geometry" />
+        </mxCell>
+
+        <mxCell id="Expense" value="Expense&#10;&#10;- category : String&#10;&#10;+ displayDetails() : void" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;collapsible=0;rounded=0;shadow=0;strokeColor=#6c8ebf;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="540" y="280" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ExpenseFields" value="- category : String&#10;&#10;+ displayDetails() : void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;" vertex="1" parent="Expense">
+          <mxGeometry y="26" width="240" height="84" as="geometry" />
+        </mxCell>
+
+        <mxCell id="eT1" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="Transaction" target="Income">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eT1l" value="extends" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;" vertex="1" connectable="0" parent="eT1">
+          <mxGeometry x="-0.2" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eT2" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="Transaction" target="Expense">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eT2l" value="extends" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;" vertex="1" connectable="0" parent="eT2">
+          <mxGeometry x="0.2" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= User hierarchy ================= -->
+        <mxCell id="User" value="User&#10;&#10;- username : String&#10;- password : String&#10;- fullName : String&#10;- role : String&#10;&#10;+ getRole() : String" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;collapsible=0;rounded=0;shadow=0;strokeColor=#82b366;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="900" y="40" width="240" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="UserFields" value="- username : String&#10;- password : String&#10;- fullName : String&#10;- role : String&#10;&#10;+ getRole() : String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;" vertex="1" parent="User">
+          <mxGeometry y="26" width="240" height="144" as="geometry" />
+        </mxCell>
+
+        <mxCell id="Admin" value="Admin&#10;&#10;+ getRole() : String&#10;&nbsp;&nbsp;(overrides: returns &quot;admin&quot;)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;collapsible=0;rounded=0;shadow=0;strokeColor=#82b366;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="900" y="280" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="AdminFields" value="+ getRole() : String&#10;&nbsp;&nbsp;(overrides: returns &quot;admin&quot;)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;" vertex="1" parent="Admin">
+          <mxGeometry y="26" width="240" height="74" as="geometry" />
+        </mxCell>
+
+        <mxCell id="eU1" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="User" target="Admin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eU1l" value="extends" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;" vertex="1" connectable="0" parent="eU1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= Exception hierarchy ================= -->
+        <mxCell id="Exception" value="Exception&#10;(JDK parent)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;collapsible=0;rounded=0;shadow=0;strokeColor=#9673a6;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="80" y="480" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ExceptionFields" value="(JDK parent)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;overflow=hidden;rotatable=0;" vertex="1" parent="Exception">
+          <mxGeometry y="26" width="220" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="Ex1" value="InvalidAmountException" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="470" width="220" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Ex2" value="CategoryNotFoundException" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="516" width="220" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Ex3" value="DuplicateUsernameException" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="562" width="220" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Ex4" value="DuplicateCategoryException" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="608" width="220" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Ex5" value="RecordNotFoundException" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#9673a6;fillColor=#e1d5e7;align=center;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="360" y="654" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <mxCell id="eX1" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="Exception" target="Ex1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eX2" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="Exception" target="Ex2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eX3" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="Exception" target="Ex3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eX4" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="Exception" target="Ex4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eX5" style="endArrow=block;endFill=0;endSize=16;html=1;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="Exception" target="Ex5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= Standalone classes ================= -->
+        <mxCell id="standaloneLabel" value="Standalone classes" style="text;html=1;fontSize=13;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="700" y="440" width="500" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="S1" value="FinanceManager" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="700" y="470" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S2" value="FileManager" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="880" y="470" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S3" value="UserStore" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1060" y="470" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S4" value="Menu" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="700" y="530" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S5" value="Hackathon" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="880" y="530" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S6" value="Budget" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1060" y="530" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S7" value="SavingsGoal" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="700" y="590" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S8" value="Category" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="880" y="590" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S9" value="ReportGenerator" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1060" y="590" width="160" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="S10" value="AHelper" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#999999;fillColor=#f5f5f5;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="700" y="650" width="160" height="36" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note" value="Hollow triangle arrow = inheritance (extends)&#10;Blue: Transaction hierarchy&#10;Green: User hierarchy&#10;Purple: Exception hierarchy (flat fan)&#10;Grey: standalone classes" style="shape=note;whiteSpace=wrap;html=1;size=14;strokeColor=#d6b656;fillColor=#fff2cc;align=left;verticalAlign=top;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="650" width="220" height="90" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

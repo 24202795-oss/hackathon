@@ -20,7 +20,7 @@ The existing Java code already has everything the auth endpoints need — Member
 | Frontend call | Java method to wrap (already exists) | Notes |
 |---|---|---|
 | `POST /api/auth/login` `{username, password}` | `UserStore.findUser(username)` + `User.login(password)` | Returns `{username, fullName, role, token}` or `401`. `role` = `"admin"` if `users[i] instanceof Admin`, else `"user"` |
-| `POST /api/auth/register` `{username, password, fullName}` | `UserStore.register(username, password, fullName, false)` | `409`-style error if username taken; newly registered users get role `"user"` |
+| `POST /api/auth/register` `{username, password, fullName}` | `UserStore.register(username, password, fullName, false)` | `409`-style error if username taken; newly registered users get role `"user"`. *(2026-12-08: `WebServer` currently also accepts `role: "admin"` on this endpoint from authenticated admins — if kept, restrict it to admin sessions only; self-registration must stay role `"user"`.)* |
 | `POST /api/auth/logout` | (no server state needed if tokens are stateless) | Return `204` |
 | `GET /api/auth/me` | `UserStore.findUser()` + the session token | Returns the current user's `{username, fullName, role}` |
 
@@ -40,7 +40,7 @@ The demo accounts that `UserStore.loadUsers()` creates when `users.txt` is absen
 
 ## Per-user data isolation
 
-`Transaction.getOwner()` already exists in the backend. Once authenticated, Member 4 should filter all `/api/income`, `/api/expenses`, `/api/budgets`, `/api/savings`, `/api/alerts`, `/api/dashboard`, `/api/reports` responses to `owner == session.username` (admins may see all, matching the console app's admin menu). The frontend requires **no changes** for this — it simply renders whatever the server returns for the logged-in user.
+`Transaction.getOwner()` already exists in the backend. Once authenticated, Member 4 should filter all `/api/income`, `/api/expenses`, `/api/budgets`, `/api/savings`, `/api/alerts`, `/api/dashboard`, `/api/reports` responses to `owner == session.username`. **Admins are blocked from the finance endpoints** (403, same rule as `Menu.isNormalUser()` in the console) and may use only `/api/meta`, `/api/categories`, `/api/users` and auth endpoints — consistent with the 2026-11-29 decision above where admins land on and stay on the Admin Panel. The frontend requires **no changes** for this — it simply renders whatever the server returns for the logged-in user. *(Updated 2026-12-08: this replaces the earlier "admins may see all" wording, which conflicted with the decision; `WebServer.java` already implements the stricter rule.)*
 
 ## Mock mode vs live mode
 

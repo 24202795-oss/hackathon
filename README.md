@@ -1,5 +1,11 @@
 # SmartSpend 💰
 
+## Prerequisites (check first)
+
+- **JDK 17+** (`java -version`) — both console and web.
+- **Maven** (`mvn -v`) — required to build/run the web server (`scripts/run-web.ps1|.sh`); the console app needs only the JDK. If `mvn` is not found, that is why the web build fails.
+- Node.js (optional, local only) — CI runs the JS syntax checks.
+
 ## Integrated Java website — Member 4
 
 The website is now connected to a Java HTTP API, saved text-file records,
@@ -43,9 +49,10 @@ or any static server from `frontend/` (`python -m http.server 8080` / `npx serve
 
 ## Documentation (in `docs/`)
 
+- `MEMBER4_GUIDE.md` — how the integrated website works and how to run/demo it
 - `FRONTEND_README.md` — run instructions & file structure
-- `API_CONTRACT.md` — proposed endpoints, JSON shapes, sen/ISO-date conventions
-- `INTEGRATION_GUIDE.md` — step-by-step for Member 4
+- `API_CONTRACT.md` — endpoints, JSON shapes, sen/ISO-date conventions (now implemented)
+- `INTEGRATION_GUIDE.md` — integration history for Member 4
 - `FEATURE_CHECKLIST.md` — what's done, what awaits backend
 - `TESTING_REPORT.md` — tests performed, bugs fixed, limitations
 - `FRONTEND_CODE_EXPLANATION.md` — beginner-friendly + 中文 explanation, lecturer Q&A, report draft, presentation script

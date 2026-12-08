@@ -53,6 +53,17 @@ operation, write both paths and wire the menu to the `Checked` one.
 `bash scripts/smoke-test.sh` asserts every exception is still caught — run
 it after touching business logic or the menu.
 
+### 5. New persistence files update the format docs — including web ones
+
+Rule 3 extends beyond the console: when `src/hackathon/web/` writes a new
+store format (`web-state.txt`) or extends `users.txt` (pbkdf2 entries), the
+authoritative documentation (`FileManager.java` javadoc, the format tables
+in `docs/project-plan.md` and `docs/MEMBER4_GUIDE.md`) must change in the
+same commit. The web layer's rebuild path (`WebStore.manager`) may throw
+`IllegalStateException` on capacity/corruption — this is the documented
+exception mapping for the HTTP layer; any *validation* failure it reports
+to users must be an `ApiException` with a code, never a raw stack trace.
+
 ## Judgement-call rules
 
 - **Frontend: compute nothing financial, store nothing permanent.** All

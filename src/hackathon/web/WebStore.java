@@ -143,9 +143,12 @@ public final class WebStore {
         for (String category : defaults) addInitialCategory(category);
         for (int i = 0; i < fm.getIncomeCount(); i++) {
             Income r = fm.getIncomes()[i];
+            // The console Income has no category of its own: the source
+            // (Aunt, Company, ...) is preserved in the notes so nothing the
+            // user typed is discarded by the import.
             rows("income").add(Json.object("id", nextId(), "owner", r.getOwner(), "source", r.getDescription(),
                     "category", "other", "amount", sen(r.getAmount()), "date", iso(r.getDate()),
-                    "recurring", false, "notes", r.getSource()));
+                    "recurring", false, "notes", "Imported from console. Source: " + r.getSource()));
         }
         for (int i = 0; i < fm.getExpenseCount(); i++) {
             Expense r = fm.getExpenses()[i];
@@ -160,9 +163,17 @@ public final class WebStore {
         }
         for (int i = 0; i < fm.getGoalCount(); i++) {
             SavingsGoal r = fm.getGoals()[i];
+            // The console SavingsGoal has no target date; derive one from the
+            // actual progress (months needed at the current average pace)
+            // instead of a blind +1 year. Fully-funded goals get today.
+            long monthsNeeded = Math.max(1, Math.round(
+                    (r.getTargetAmount() - r.getSavedAmount()) / Math.max(1.0, r.getSavedAmount())));
+            String targetDate = r.getSavedAmount() >= r.getTargetAmount()
+                    ? LocalDate.now(FinanceService.ZONE).toString()
+                    : LocalDate.now(FinanceService.ZONE).plusMonths(monthsNeeded).toString();
             rows("savings").add(Json.object("id", nextId(), "owner", r.getOwner(), "name", r.getGoalName(),
                     "target", sen(r.getTargetAmount()), "saved", sen(r.getSavedAmount()),
-                    "targetDate", LocalDate.now(FinanceService.ZONE).plusYears(1).toString(),
+                    "targetDate", targetDate,
                     "createdAt", LocalDate.now(FinanceService.ZONE).toString()));
         }
     }

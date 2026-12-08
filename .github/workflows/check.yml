@@ -38,3 +38,24 @@ jobs:
         run: |
           node --check frontend/js/app.js
           node --check frontend/js/api.js
+
+  check-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify markdown links resolve
+        run: |
+          broken=0
+          # check relative md links in every tracked markdown file
+          for f in $(git ls-files '*.md'); do
+            dir=$(dirname "$f")
+            grep -oE '\]\(([^)#]+\.md)\)' "$f" | sed -E 's/^\]\(//; s/\)$//' | while read -r target; do
+              case "$target" in http*|\/*) continue;; esac
+              if [ ! -f "$dir/$target" ]; then
+                echo "BROKEN LINK in $f -> $target"
+                touch /tmp/broken
+              fi
+            done
+          done
+          if [ -f /tmp/broken ]; then echo "Doc link check FAILED"; exit 1; fi
+          echo "All markdown links resolve."
