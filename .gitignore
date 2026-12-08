@@ -32,3 +32,7 @@ tmp/
 .env
 *.key
 config/secrets.*
+
+# Private web app data (contains account hashes and financial records)
+.runtime/
+__pycache__/

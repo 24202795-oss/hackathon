@@ -1,5 +1,23 @@
 # SmartSpend 💰
 
+## Integrated Java website — Member 4
+
+The website is now connected to a Java HTTP API, saved text-file records,
+the existing student/admin account model and a server-side AI advisor.
+
+**Beginner instructions: [Member 4 guide](docs/MEMBER4_GUIDE.md).**
+
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/run-web.ps1`
+- macOS/Linux: `bash scripts/run-web.sh`
+- Open **http://localhost:8080**. Requires JDK 17+ and Maven.
+- In Replit, open the SmartSpend preview.
+- Use sample accounts only for coursework, never real financial information.
+
+The older static frontend preview instructions below describe the original
+pre-integration setup. **The default is now live mode**: opening `index.html`
+alone or using the old static `serve.ps1` is no longer sufficient.
+Use the Java startup script above so the website and `/api` share one server.
+
 Personal finance manager for Malaysian university students (MYR).
 **WIX1002 Fundamentals of Programming · ILMUcode Hackathon · Track 8 — Fintech & Personal Finance · SDG 12**
 
