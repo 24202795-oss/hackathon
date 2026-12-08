@@ -150,6 +150,10 @@ const Api = (() => {
       if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
         throw new Error("The advisor returned an empty answer. Please try again.");
       }
+      // Server labels the engine: "ai" (OpenAI) or "rules" (built-in AHelper fallback).
+      if (data.source === "rules") {
+        return data.answer + "\n\n(Source: SmartSpend built-in rule-based advisor — no AI key is configured.)";
+      }
       return data.answer;
     }
   };

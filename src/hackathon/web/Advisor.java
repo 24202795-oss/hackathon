@@ -1,17 +1,81 @@
 package hackathon.web;
 
 import com.google.gson.*;
+import hackathon.AHelper;
+import hackathon.FinanceManager;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
 
-/** One server-side OpenAI request; credentials and provider URL never reach the browser. */
+/**
+ * Server-side AI advisor. Credentials and provider URL never reach the browser.
+ * When no AI key is configured (or the provider fails), ask() falls back to the
+ * team's rule-based AHelper expert system so the advisor page always answers —
+ * the fallback is labelled in the response so demos and reports can show which
+ * engine produced the answer.
+ */
 public final class Advisor {
     private final HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(10)).build();
 
-    public JsonObject ask(String question, JsonObject context) {
+    public JsonObject ask(String question, JsonObject context, FinanceManager manager) {
+        if (!aiConfigured()) return fallback(question, manager);
+        try {
+            return liveAsk(question, context);
+        } catch (ApiException e) {
+            // Provider down/busy: degrade to the rule engine instead of an error page.
+            if (e.status == 503) throw e; // genuinely not configured should not be masked
+            return fallback(question, manager);
+        }
+    }
+
+    private boolean aiConfigured() {
+        String key = System.getenv("AI_INTEGRATIONS_OPENAI_API_KEY");
+        if (key == null || key.isBlank()) key = System.getenv("OPENAI_API_KEY");
+        return key != null && !key.isBlank();
+    }
+
+    /** Rule-based advice from the console app's AHelper, captured from its console output. */
+    private JsonObject fallback(String question, FinanceManager manager) {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+        // Each section is captured independently: one section failing (e.g. a
+        // date-format edge case) must not wipe the advice that did work.
+        Runnable[] sections = {
+            () -> new AHelper(manager).analyzeSpending(),
+            () -> new AHelper(manager).predictBudgetStatus(),
+            () -> new AHelper(manager).giveTips()
+        };
+        try {
+            PrintStream capture = new PrintStream(buffer, true, java.nio.charset.StandardCharsets.UTF_8);
+            System.setOut(capture);
+            for (Runnable section : sections) {
+                int before = buffer.size();
+                try {
+                    section.run();
+                    capture.println();
+                } catch (RuntimeException e) {
+                    // Drop this section's partial output, keep the rest flowing.
+                    if (buffer.size() > before) buffer.reset();
+                    if (buffer.size() == 0) buffer.reset();
+                    capture.println("(One analysis section is unavailable for this data.)");
+                }
+            }
+        } finally {
+            System.setOut(original);
+        }
+        String captured = buffer.toString(java.nio.charset.StandardCharsets.UTF_8).trim();
+        if (captured.isBlank()) {
+            captured = "No advice is available yet — record some income and expenses and ask again!";
+        }
+        String answer = "[Built-in rule-based advisor — no AI key is configured on this server]\n\n" + captured;
+        return Json.object("answer", answer, "source", "rules");
+    }
+
+    private JsonObject liveAsk(String question, JsonObject context) {
         String base = System.getenv("AI_INTEGRATIONS_OPENAI_BASE_URL");
         String key = System.getenv("AI_INTEGRATIONS_OPENAI_API_KEY");
         // Portable local execution can use a user's own provider, also ONLY through env vars.
@@ -54,7 +118,7 @@ public final class Advisor {
             String answer = result.getAsJsonArray("choices").get(0).getAsJsonObject()
                     .getAsJsonObject("message").get("content").getAsString();
             if (answer.isBlank()) throw new IllegalStateException("Empty AI response");
-            return Json.object("answer", answer);
+            return Json.object("answer", answer, "source", "ai");
         } catch (HttpTimeoutException e) {
             throw new ApiException(504, "AI_TIMEOUT", "The AI took too long. Please try a shorter question.");
         } catch (IOException e) {

@@ -76,6 +76,7 @@ public final class WebServer implements HttpHandler {
             int status = 200;
             Sessions.Entry session;
             JsonObject adviceContext = null;
+            FinanceManager adviceManager = null;
             String question = null;
             synchronized (dataLock) {
                 session = sessions.find(exchange.getRequestHeaders().getFirst("Authorization"));
@@ -96,6 +97,8 @@ public final class WebServer implements HttpHandler {
                         // Ignore the browser's context/owner; financial data comes ONLY from this session.
                         question = Json.required(body, "question");
                         adviceContext = finance.adviceContext(owner);
+                        // Rebuilt manager for the rule-based fallback (used when no AI key is configured).
+                        adviceManager = store.manager(owner);
                         sessions.beginAdvice(session);
                         answer = null;
                     } else {
@@ -114,7 +117,7 @@ public final class WebServer implements HttpHandler {
                 }
             }
             if (adviceContext != null) {
-                try { answer = advisor.ask(question, adviceContext); }
+                try { answer = advisor.ask(question, adviceContext, adviceManager); }
                 finally { sessions.endAdvice(session); }
                 status = 200;
             }

@@ -174,16 +174,30 @@ public class AHelper {
 
     // Counts distinct days (dd part of my expense dates) for the pace calc
     private int countMyActiveDays() {
-        // Count distinct day numbers among MY expense dates
+        // Count distinct day numbers among MY expense dates.
+        // Accepts the console format (dd/mm/yyyy) and the web format
+        // (yyyy-mm-dd) so the same rules work for both front ends.
         int[] days = new int[31];       // day 1..31 flags
         int distinct = 0;
         for (int i = 0; i < fm.getExpenseCount(); i++) {
             if (fm.getExpenses()[i].getOwner().equals(fm.getCurrentOwner())) {
-                String[] dateParts = fm.getExpenses()[i].getDate().split("/");
-                int day = Integer.parseInt(dateParts[0]);
-                if (day >= 1 && day <= 31 && days[day - 1] == 0) {
-                    days[day - 1] = 1;
-                    distinct++;
+                String date = fm.getExpenses()[i].getDate().trim();
+                String dayPart;
+                if (date.contains("/")) {
+                    dayPart = date.split("/")[0];        // dd/mm/yyyy -> day
+                } else if (date.contains("-")) {
+                    dayPart = date.split("-")[2];        // yyyy-mm-dd -> day
+                } else {
+                    continue;                            // unknown format: skip, don't crash
+                }
+                try {
+                    int day = Integer.parseInt(dayPart);
+                    if (day >= 1 && day <= 31 && days[day - 1] == 0) {
+                        days[day - 1] = 1;
+                        distinct++;
+                    }
+                } catch (NumberFormatException e) {
+                    // malformed date component: skip this record, don't crash
                 }
             }
         }
