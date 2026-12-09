@@ -179,7 +179,13 @@ with tempfile.TemporaryDirectory(prefix="smartspend-api-test-") as work:
             request("POST", "/api/auth/register",
                     {"username": "secondadmin", "password": "test1234", "fullName": "Second Admin", "role": "admin"},
                     admin, 201)
-            request("POST", "/api/advice", {"question": "Help me budget"}, ali, 503)
+            advice = request("POST", "/api/advice", {"question": "Help me budget"}, ali)
+            # No AI key is configured in this test environment (all AI env vars
+            # are popped in start()), so the server must fall back to the
+            # rule-based AHelper advisor: 200 with source "rules" — the
+            # advisor always answers, provider or not.
+            check(advice.get("source") == "rules" and "Built-in rule-based advisor" in advice.get("answer", ""),
+                  "Advice without AI key falls back to rule-based advisor")
             request("POST", "/api/income", income, ali, 403, origin="https://untrusted.example")
             request("GET", "/api/unknown-route", token=ali, expected=404)
             dashboard = request("GET", "/api/dashboard", token=ali)
